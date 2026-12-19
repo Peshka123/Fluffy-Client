@@ -1,0 +1,2231 @@
+[Fluffy client]
+Checkbox
+== 复选框
+
+[Fluffy client]
+Sample text Aa
+== 示例文本 Aa
+
+[Fluffy client]
+Legacy
+== 旧界面
+
+[Fluffy client]
+Better UI
+== 改进界面
+
+[Fluffy client]
+Choose Legacy
+== 选择旧界面
+
+[Fluffy client]
+Choose Better UI
+== 选择改进界面
+
+[Fluffy client]
+Chat Media
+== 聊天媒体
+
+[Fluffy client]
+Render media previews from chat links
+== 显示聊天链接的媒体预览
+
+[Fluffy client]
+Show photos in chat media
+== 在聊天媒体中显示图片
+
+[Fluffy client]
+Show GIFs in chat media
+== 在聊天媒体中显示 GIF
+
+[Fluffy client]
+Content filtering
+== 内容过滤
+
+[Fluffy client]
+Allowed media domains
+== 允许的媒体域名
+
+[Fluffy client]
+Media preview width
+== 媒体预览宽度
+
+[Fluffy client]
+Hide media bind
+== 隐藏媒体按键
+
+[Fluffy client]
+Visuals
+== 视觉
+
+[Fluffy client]
+Gameplay
+== 玩法
+
+[Fluffy client]
+Others
+== 其他
+
+[Fluffy client]
+Info
+== 信息
+
+[Fluffy client]
+high fps intake
+== 高 FPS
+
+[Fluffy client]
+HUD editor
+== HUD 编辑器
+
+[Fluffy client]
+Open in HUD editor
+== 在 HUD 编辑器中打开
+
+[Fluffy client]
+Join a game first
+== 请先进入游戏
+
+[Fluffy client]
+Visuals QoL
+== 视觉便利
+
+[Fluffy client]
+Map preview in server list
+== 服务器列表中的地图预览
+
+[Fluffy client]
+Show coordinates above tees
+== 在 Tee 上方显示坐标
+
+[Fluffy client]
+Show real hitbox
+== 显示真实碰撞箱
+
+[Fluffy client]
+Real hitbox dot color
+== 真实碰撞箱点颜色
+
+[Fluffy client]
+Show player below indicator
+== 显示下方玩家指示
+
+[Fluffy client]
+Show current checkpoint in hud
+== 在 HUD 中显示当前检查点
+
+[Fluffy client]
+Show points in tab
+== 在记分板中显示分数
+
+[Fluffy client]
+Show friend icon in scoreboard
+== 在记分板中显示好友图标
+
+[Fluffy client]
+Show spectator nicknames
+== 显示观战者昵称
+
+[Fluffy client]
+Show vote percentage
+== 显示投票百分比
+
+[Fluffy client]
+Display max FPS
+== 显示最高 FPS
+
+[Fluffy client]
+Bestclient discord rpc (restart requires)
+== Fluffy client Discord RPC（需要重启）
+
+[Fluffy client]
+Bind/Emote wheel scale
+== 按键/表情轮盘缩放
+
+[Fluffy client]
+Scoreboard scale
+== 记分板缩放
+
+[Fluffy client]
+UI scale
+== 界面缩放
+
+[Fluffy client]
+Jelly Tee
+== 果冻 Tee
+
+[Fluffy client]
+Enable Jelly Tee
+== 启用果冻 Tee
+
+[Fluffy client]
+Jelly Others
+== 其他玩家果冻
+
+[Fluffy client]
+Jelly strength
+== 果冻强度
+
+[Fluffy client]
+Jelly duration
+== 果冻时长
+
+[Fluffy client]
+Corner indicator
+== 角落指示
+
+[Fluffy client]
+Enable corner indicator
+== 启用角落指示
+
+[Fluffy client]
+Only in team
+== 仅队伍中
+
+[Fluffy client]
+Show alive teammates
+== 显示存活队友
+
+[Fluffy client]
+Show frozen teammates
+== 显示冻结队友
+
+[Fluffy client]
+Indicate last teammate
+== 标出最后一名队友
+
+[Fluffy client]
+Scale by distance
+== 按距离缩放
+
+[Fluffy client]
+Ninja skin when frozen
+== 冻结时使用忍者皮肤
+
+[Fluffy client]
+Alive size
+== 存活大小
+
+[Fluffy client]
+Frozen size
+== 冻结大小
+
+[Fluffy client]
+Last teammate size
+== 最后队友大小
+
+[Fluffy client]
+Use custom colors
+== 使用自定义颜色
+
+[Fluffy client]
+Alive color
+== 存活颜色
+
+[Fluffy client]
+Frozen color
+== 冻结颜色
+
+[Fluffy client]
+Last teammate color
+== 最后队友颜色
+
+[Fluffy client]
+Chat Bubbles
+== 聊天气泡
+
+[Fluffy client]
+Show chat bubbles above players
+== 在玩家头顶显示聊天气泡
+
+[Fluffy client]
+Show chat bubbles above you
+== 在自己头顶显示聊天气泡
+
+[Fluffy client]
+Show chat bubbles in demo
+== 在演示中显示聊天气泡
+
+[Fluffy client]
+Chat bubble size
+== 聊天气泡大小
+
+[Fluffy client]
+Show for
+== 显示时长
+
+[Fluffy client]
+Fade in
+== 淡入
+
+[Fluffy client]
+Fade out
+== 淡出
+
+[Fluffy client]
+Stack animation
+== 堆叠动画
+
+[Fluffy client]
+Corner rounding
+== 圆角
+
+[Fluffy client]
+Text
+== 文本
+
+[Fluffy client]
+Outline
+== 描边
+
+[Fluffy client]
+Gradient
+== 渐变
+
+[Fluffy client]
+Gradient nicknames
+== 昵称渐变
+
+[Fluffy client]
+Gradient clans
+== 战队渐变
+
+[Fluffy client]
+Gradient skin
+== 皮肤渐变
+
+[Fluffy client]
+Gradient everything
+== 全部渐变
+
+[Fluffy client]
+Animate speed
+== 动画速度
+
+[Fluffy client]
+Mode
+== 模式
+
+[Fluffy client]
+Skin
+== 皮肤
+
+[Fluffy client]
+Custom
+== 自定义
+
+[Fluffy client]
+Color count
+== 颜色数量
+
+[Fluffy client]
+Color 1
+== 颜色 1
+
+[Fluffy client]
+Color 2
+== 颜色 2
+
+[Fluffy client]
+Color 3
+== 颜色 3
+
+[Fluffy client]
+Color 4
+== 颜色 4
+
+[Fluffy client]
+Flying Name Plates
+== 飘动名牌
+
+[Fluffy client]
+Enable flying name plates
+== 启用飘动名牌
+
+[Fluffy client]
+Hide line
+== 隐藏连线
+
+[Fluffy client]
+Lift above player
+== 抬到玩家上方
+
+[Fluffy client]
+Movement drag
+== 移动拖尾
+
+[Fluffy client]
+Follow speed
+== 跟随速度
+
+[Fluffy client]
+3D Particles
+== 3D 粒子
+
+[Fluffy client]
+Enable 3D Particles
+== 启用 3D 粒子
+
+[Fluffy client]
+Density
+== 密度
+
+[Fluffy client]
+Particle type
+== 粒子类型
+
+[Fluffy client]
+Cube
+== 方块
+
+[Fluffy client]
+Heart
+== 爱心
+
+[Fluffy client]
+Mixed
+== 混合
+
+[Fluffy client]
+Size
+== 大小
+
+[Fluffy client]
+Color mode
+== 颜色模式
+
+[Fluffy client]
+Glow
+== 发光
+
+[Fluffy client]
+Media Background
+== 媒体背景
+
+[Fluffy client]
+Enable to main menu
+== 用于主菜单
+
+[Fluffy client]
+Enable to game background
+== 用于游戏背景
+
+[Fluffy client]
+No media files in backgrounds folder
+== backgrounds 文件夹中没有媒体文件
+
+[Fluffy client]
+Map offset
+== 地图偏移
+
+[Fluffy client]
+0 keeps the image fixed to the screen. Higher values add camera parallax. Move the camera to see the effect.
+== 0 表示图片固定在屏幕上。数值越大，镜头视差越强。移动镜头即可看到效果。
+
+[Fluffy client]
+Hidden: overlay entities is 0.
+== 已隐藏：overlay entities 为 0。
+
+[Fluffy client]
+Cursor Trail
+== 光标拖尾
+
+[Fluffy client]
+Enable
+== 启用
+
+[Fluffy client]
+Cursor
+== 光标
+
+[Fluffy client]
+Trail size
+== 拖尾大小
+
+[Fluffy client]
+Number of frames
+== 帧数
+
+[Fluffy client]
+Opacity
+== 不透明度
+
+[Fluffy client]
+Sampling FPS
+== 采样 FPS
+
+[Fluffy client]
+Disable movement
+== 禁用移动
+
+[Fluffy client]
+Trail image
+== 拖尾图片
+
+[Fluffy client]
+No images in CTrails folder
+== CTrails 文件夹中没有图片
+
+[Fluffy client]
+Enable better UI
+== 启用改进界面
+
+[Fluffy client]
+Better checkbox
+== 改进复选框
+
+[Fluffy client]
+Better scrollbar
+== 改进滚动条
+
+[Fluffy client]
+Better tab option
+== 改进标签页
+
+[Fluffy client]
+Left
+== 左侧
+
+[Fluffy client]
+Right
+== 右侧
+
+[Fluffy client]
+Better color picker
+== 改进取色器
+
+[Fluffy client]
+Better font
+== 改进字体
+
+[Fluffy client]
+UI Themes
+== 界面主题
+
+[Fluffy client]
+Scrollbar
+== 滚动条
+
+[Fluffy client]
+Button
+== 按钮
+
+[Fluffy client]
+Droplist
+== 下拉列表
+
+[Fluffy client]
+Input field
+== 输入框
+
+[Fluffy client]
+Function block
+== 功能块
+
+[Fluffy client]
+UI background
+== 界面背景
+
+[Fluffy client]
+Settings tabs
+== 设置标签
+
+[Fluffy client]
+Badge
+== 徽章
+
+[Fluffy client]
+Binds
+== 按键
+
+[Fluffy client]
+Accent
+== 强调色
+
+[Fluffy client]
+Enable colorable background
+== 启用可着色背景
+
+[Fluffy client]
+Background color
+== 背景颜色
+
+[Fluffy client]
+Exported!
+== 已导出！
+
+[Fluffy client]
+Export
+== 导出
+
+[Fluffy client]
+Imported!
+== 已导入！
+
+[Fluffy client]
+Import
+== 导入
+
+[Fluffy client]
+Copy theme to clipboard
+== 复制主题到剪贴板
+
+[Fluffy client]
+Paste theme from clipboard
+== 从剪贴板粘贴主题
+
+[Fluffy client]
+Enable motion blur
+== 启用动态模糊
+
+[Fluffy client]
+Blend strength
+== 混合强度
+
+[Fluffy client]
+Animations
+== 动画
+
+[Fluffy client]
+Enable animations
+== 启用动画
+
+[Fluffy client]
+Settings animation
+== 设置动画
+
+[Fluffy client]
+Settings (ms)
+== 设置（毫秒）
+
+[Fluffy client]
+Chat message animations
+== 聊天消息动画
+
+[Fluffy client]
+Chat message (ms)
+== 聊天消息（毫秒）
+
+[Fluffy client]
+Chat open animation
+== 聊天打开动画
+
+[Fluffy client]
+Chat open (ms)
+== 打开聊天（毫秒）
+
+[Fluffy client]
+Chat typing animation
+== 聊天输入动画
+
+[Fluffy client]
+Chat typing (ms)
+== 聊天输入（毫秒）
+
+[Fluffy client]
+Killfeed animation
+== 击杀信息动画
+
+[Fluffy client]
+Killfeed (ms)
+== 击杀信息（毫秒）
+
+[Fluffy client]
+Main menu animation
+== 主菜单动画
+
+[Fluffy client]
+Main menu speed
+== 主菜单速度
+
+[Fluffy client]
+Music Player
+== 音乐播放器
+
+[Fluffy client]
+Enable music player
+== 启用音乐播放器
+
+[Fluffy client]
+Static
+== 静态
+
+[Fluffy client]
+Cover
+== 封面
+
+[Fluffy client]
+Static color
+== 静态颜色
+
+[Fluffy client]
+Visualizer mode
+== 可视化模式
+
+[Fluffy client]
+Bottom
+== 底部
+
+[Fluffy client]
+Center
+== 居中
+
+[Fluffy client]
+Up
+== 向上
+
+[Fluffy client]
+Text scale
+== 文本缩放
+
+[Fluffy client]
+Columns
+== 柱状
+
+[Fluffy client]
+Rounding
+== 圆角
+
+[Fluffy client]
+Soft
+== 柔和
+
+[Fluffy client]
+Show song lyrics
+== 显示歌词
+
+[Fluffy client]
+Show current time
+== 显示当前时间
+
+[Fluffy client]
+Keystrokes
+== 按键显示
+
+[Fluffy client]
+Classic
+== 经典
+
+[Fluffy client]
+Minecraft
+== 我的世界
+
+[Fluffy client]
+Enable keyboard
+== 启用键盘
+
+[Fluffy client]
+Full
+== 完整
+
+[Fluffy client]
+Minimal
+== 精简
+
+[Fluffy client]
+Micro
+== 微型
+
+[Fluffy client]
+Only A/D
+== 仅 A/D
+
+[Fluffy client]
+Pressed opacity
+== 按下不透明度
+
+[Fluffy client]
+Enable LMB
+== 启用左键
+
+[Fluffy client]
+Enable RMB
+== 启用右键
+
+[Fluffy client]
+Enable Space
+== 启用空格
+
+[Fluffy client]
+Enable mouse
+== 启用鼠标
+
+[Fluffy client]
+Arrow
+== 箭头
+
+[Fluffy client]
+Dot Dot
+== 点点
+
+[Fluffy client]
+Nothing
+== 无
+
+[Fluffy client]
+Aspect Ratio
+== 宽高比
+
+[Fluffy client]
+Off (default)
+== 关闭（默认）
+
+[Fluffy client]
+Preset
+== 预设
+
+[Fluffy client]
+Game only
+== 仅游戏
+
+[Fluffy client]
+Game no HUD
+== 游戏无 HUD
+
+[Fluffy client]
+Custom size
+== 自定义大小
+
+[Fluffy client]
+Cursor as without stretch
+== 光标如同未拉伸
+
+[Fluffy client]
+Looks like you're on a server where this feature is forbidden
+== 当前服务器似乎禁止此功能
+
+[Fluffy client]
+Unavailable while camera zoom is disabled
+== 镜头缩放关闭时不可用
+
+[Fluffy client]
+Physic Balls
+== 物理球
+
+[Fluffy client]
+Ball amount: %d
+== 球数量：%d
+
+[Fluffy client]
+Clear all balls
+== 清除所有球
+
+[Fluffy client]
+Ball skin
+== 球皮肤
+
+[Fluffy client]
+Spawn count
+== 生成数量
+
+[Fluffy client]
+New Ball
+== 新球
+
+[Fluffy client]
+New Ball Cursor
+== 在光标处生成球
+
+[Fluffy client]
+ticks
+== tick
+
+[Fluffy client]
+Inputs
+== 输入
+
+[Fluffy client]
+Enable Inputs
+== 启用输入
+
+[Fluffy client]
+Fast
+== 快速
+
+[Fluffy client]
+Best
+== 最佳
+
+[Fluffy client]
+Saiko
+== Saiko
+
+[Fluffy client]
+Delta
+== Delta
+
+[Fluffy client]
+Cloud
+== Cloud
+
+[Fluffy client]
+Prediction offset
+== 预测偏移
+
+[Fluffy client]
+Fast Input others
+== 快速输入（其他玩家）
+
+[Fluffy client]
+Smoothing
+== 平滑
+
+[Fluffy client]
+Latency compensation
+== 延迟补偿
+
+[Fluffy client]
+Interpolation
+== 插值
+
+[Fluffy client]
+Linear
+== 线性
+
+[Fluffy client]
+Cubic
+== 三次
+
+[Fluffy client]
+Smooth
+== 平滑
+
+[Fluffy client]
+Best input others
+== 最佳输入（其他玩家）
+
+[Fluffy client]
+Saiko input others
+== Saiko 输入（其他玩家）
+
+[Fluffy client]
+Delta input others
+== Delta 输入（其他玩家）
+
+[Fluffy client]
+F input others
+== F 输入（其他玩家）
+
+[Fluffy client]
+Cloud input others
+== Cloud 输入（其他玩家）
+
+[Fluffy client]
+Sub-Tick aiming
+== 子 Tick 瞄准
+
+[Fluffy client]
+Repredict on mid-tick hook direction change (may lag)
+== Tick 中途钩索转向时重新预测（可能卡顿）
+
+[Fluffy client]
+Auto margin
+== 自动边距
+
+[Fluffy client]
+Snap Tap
+== Snap Tap
+
+[Fluffy client]
+Off
+== 关闭
+
+[Fluffy client]
+Delay
+== 延迟
+
+[Fluffy client]
+Gores mode
+== Gores 模式
+
+[Fluffy client]
+Enable gores mode
+== 启用 Gores 模式
+
+[Fluffy client]
+Disable if you have shotgun, grenade or laser
+== 持有霰弹枪、榴弹或激光时关闭
+
+[Fluffy client]
+Optimizer
+== 优化器
+
+[Fluffy client]
+Enable optimizer
+== 启用优化器
+
+[Fluffy client]
+Disable all particles render
+== 关闭所有粒子渲染
+
+[Fluffy client]
+Disable map quads render
+== 关闭地图四边形渲染
+
+[Fluffy client]
+Disable high detail
+== 关闭高细节
+
+[Fluffy client]
+FPS fog (cull outside limit)
+== FPS 雾（裁掉范围外内容）
+
+[Fluffy client]
+FPS fog
+== FPS 雾
+
+[Fluffy client]
+Render FPS fog rectangle
+== 绘制 FPS 雾矩形
+
+[Fluffy client]
+Cull map tiles outside FPS fog
+== 裁掉 FPS 雾外的地图图块
+
+[Fluffy client]
+Radius
+== 半径
+
+[Fluffy client]
+Zoom %
+== 缩放 %
+
+[Fluffy client]
+Radius (tiles)
+== 半径（图块）
+
+[Fluffy client]
+Visible area (%)
+== 可见区域（%）
+
+[Fluffy client]
+Performance
+== 性能
+
+[Fluffy client]
+High DDNet Process Priority
+== 提高 DDNet 进程优先级
+
+[Fluffy client]
+Lower Discords Process Priority
+== 降低 Discord 进程优先级
+
+[Fluffy client]
+Gameplay QoL
+== 玩法便利
+
+[Fluffy client]
+Automatic update
+== 自动更新
+
+[Fluffy client]
+Cinematic camera
+== 电影镜头
+
+[Fluffy client]
+Strength
+== 强度
+
+[Fluffy client]
+Extend zoom (0.5 steps)
+== 扩展缩放（步进 0.5）
+
+[Fluffy client]
+Better spectate
+== 改进观战
+
+[Fluffy client]
+Replace your say /pause bind (default: Q) with +specpause (pause/spec radio)
+== 把 say /pause 按键（默认 Q）换成 +specpause（暂停/观战）
+
+[Fluffy client]
+Show delay
+== 显示延迟
+
+[Fluffy client]
+Notify when moved in spec
+== 观战中被移动时通知
+
+[Fluffy client]
+Notification text
+== 通知文本
+
+[Fluffy client]
+Lock team automatically after joining
+== 加入后自动锁定队伍
+
+[Fluffy client]
+Auto lock delay
+== 自动锁定延迟
+
+[Fluffy client]
+Confirm before quitting
+== 退出前确认
+
+[Fluffy client]
+Moving/ego tiles prediction
+== 移动/自我图块预测
+
+[Fluffy client]
+Fast Actions
+== 快速动作
+
+[Fluffy client]
+Enable Fast Actions
+== 启用快速动作
+
+[Fluffy client]
+Selected slot
+== 所选槽位
+
+[Fluffy client]
+Name:
+== 名称：
+
+[Fluffy client]
+Name (optional)
+== 名称（可选）
+
+[Fluffy client]
+Clear command
+== 清空命令
+
+[Fluffy client]
+In game: hold bind key, press 1..6, release key to execute
+== 游戏中：按住绑定键，按 1..6，松开后执行
+
+[Fluffy client]
+Fast Actions key
+== 快速动作按键
+
+[Fluffy client]
+Finish Prediction
+== 终点预测
+
+[Fluffy client]
+Enable finish prediction
+== 启用终点预测
+
+[Fluffy client]
+Show time
+== 显示时间
+
+[Fluffy client]
+Time left
+== 剩余时间
+
+[Fluffy client]
+Finish time
+== 完成时间
+
+[Fluffy client]
+Show milliseconds
+== 显示毫秒
+
+[Fluffy client]
+Show percentage
+== 显示百分比
+
+[Fluffy client]
+Show always
+== 始终显示
+
+[Fluffy client]
+Consider freeze walls
+== 计入冻结墙
+
+[Fluffy client]
+Edge Info
+== 边缘信息
+
+[Fluffy client]
+Show edge info
+== 显示边缘信息
+
+[Fluffy client]
+Show edge info about freeze
+== 显示冻结边缘信息
+
+[Fluffy client]
+Show edge info about jumps
+== 显示跳跃边缘信息
+
+[Fluffy client]
+Color when over freeze
+== 位于冻结上方时的颜色
+
+[Fluffy client]
+Color when over kill
+== 位于击杀上方时的颜色
+
+[Fluffy client]
+Color when falling safely
+== 安全下落时的颜色
+
+[Fluffy client]
+Chat QoL
+== 聊天便利
+
+[Fluffy client]
+Save unsent messages
+== 保存未发送的消息
+
+[Fluffy client]
+Silent typing
+== 静默输入
+
+[Fluffy client]
+Commands in other layout
+== 其他键盘布局下的命令
+
+[Fluffy client]
+Reply/copy message menu
+== 回复/复制消息菜单
+
+[Fluffy client]
+Notify about saves on map
+== 地图存档通知
+
+[Fluffy client]
+Twitch Chat
+== Twitch 聊天
+
+[Fluffy client]
+Nick
+== 昵称
+
+[Fluffy client]
+Stop
+== 停止
+
+[Fluffy client]
+Start
+== 开始
+
+[Fluffy client]
+Browser Utils
+== 浏览器工具
+
+[Fluffy client]
+Auto server list refresh
+== 自动刷新服务器列表
+
+[Fluffy client]
+Seconds
+== 秒
+
+[Fluffy client]
+Short EGO/KoG server name
+== 缩短 EGO/KoG 服务器名
+
+[Fluffy client]
+Show finished map on EGO
+== 在 EGO 上显示已完成地图
+
+[Fluffy client]
+Show finished map on Legit Network
+== 在 Legit Network 上显示已完成地图
+
+[Fluffy client]
+Use Fluffy client MasterServer
+== 使用 Fluffy client 主服务器
+
+[Fluffy client]
+Rollback Demo
+== 回滚演示
+
+[Fluffy client]
+Enable rollback demo recording
+== 启用回滚演示录制
+
+[Fluffy client]
+Rollback length
+== 回滚长度
+
+[Fluffy client]
+Rollback bind
+== 回滚按键
+
+[Fluffy client]
+Focus Mode
+== 专注模式
+
+[Fluffy client]
+Enable Focus Mode
+== 启用专注模式
+
+[Fluffy client]
+Hide Player Names
+== 隐藏玩家名
+
+[Fluffy client]
+Hide Visual Effects
+== 隐藏视觉效果
+
+[Fluffy client]
+Hide HUD
+== 隐藏 HUD
+
+[Fluffy client]
+Hide Song Player
+== 隐藏播放器
+
+[Fluffy client]
+Hide Unnecessary UI
+== 隐藏多余界面
+
+[Fluffy client]
+Hide Chat
+== 隐藏聊天
+
+[Fluffy client]
+Hide Scoreboard
+== 隐藏记分板
+
+[Fluffy client]
+Auto reply when chat is hidden
+== 聊天隐藏时自动回复
+
+[Fluffy client]
+Focus mode bind
+== 专注模式按键
+
+[Fluffy client]
+Voice Moderation
+== 语音管理
+
+[Fluffy client]
+Voice Binds
+== 语音按键
+
+[Fluffy client]
+Voice
+== 语音
+
+[Fluffy client]
+Push-to-talk
+== 按住说话
+
+[Fluffy client]
+Mute microphone
+== 静音麦克风
+
+[Fluffy client]
+Mute headphones
+== 静音耳机
+
+[Fluffy client]
+System default
+== 系统默认
+
+[Fluffy client]
+Device #%d
+== 设备 #%d
+
+[Fluffy client]
+Enable voice chat
+== 启用语音聊天
+
+[Fluffy client]
+In-Game Only
+== 仅在游戏中
+
+[Fluffy client]
+Use team0
+== 使用 team0
+
+[Fluffy client]
+Enable your group
+== 启用自己的分组
+
+[Fluffy client]
+Radius filter
+== 距离过滤
+
+[Fluffy client]
+Radius (tiles)
+== 半径（格）
+
+[Fluffy client]
+Activation mode
+== 激活模式
+
+[Fluffy client]
+Automatic
+== 自动
+
+[Fluffy client]
+VAD threshold (%)
+== 语音活动检测阈值 (%)
+
+[Fluffy client]
+VAD release delay (ms)
+== 语音活动检测释放延迟（毫秒）
+
+[Fluffy client]
+Mic check (loopback)
+== 麦克风测试（听自己）
+
+[Fluffy client]
+Mic level
+== 麦克风电平
+
+[Fluffy client]
+Mic gain
+== 麦克风增益
+
+[Fluffy client]
+Voice volume
+== 语音音量
+
+[Fluffy client]
+Microphone
+== 麦克风
+
+[Fluffy client]
+Headphones
+== 耳机
+
+[Fluffy client]
+Status
+== 状态
+
+[Fluffy client]
+Connected
+== 已连接
+
+[Fluffy client]
+Offline
+== 离线
+
+[Fluffy client]
+Reload servers
+== 重新加载服务器
+
+[Fluffy client]
+Available servers
+== 可用服务器
+
+[Fluffy client]
+Loading server list...
+== 正在加载服务器列表...
+
+[Fluffy client]
+No servers loaded
+== 未加载服务器
+
+[Fluffy client]
+Voice commands
+== 语音命令
+
+[Fluffy client]
+!vmute "name" / !vunmute "name"
+== !vmute "名字" / !vunmute "名字"
+
+[Fluffy client]
+!volume "name" 0-100
+== !volume "名字" 0-100
+
+[Fluffy client]
+!vradius on/off/<tiles>
+== !vradius on/off/<格数>
+
+[Fluffy client]
+Client Indicator
+== 客户端标识
+
+[Fluffy client]
+Show indicator in name plates
+== 在名牌中显示标识
+
+[Fluffy client]
+Show above yourself
+== 在自己上方显示
+
+[Fluffy client]
+Name plate indicator size
+== 名牌标识大小
+
+[Fluffy client]
+Show indicator in scoreboard
+== 在记分板中显示标识
+
+[Fluffy client]
+Scoreboard indicator size
+== 记分板标识大小
+
+[Fluffy client]
+Not connected to voice server
+== 未连接到语音服务器
+
+[Fluffy client]
+Voice Moderator Login
+== 语音管理员登录
+
+[Fluffy client]
+Mod key:
+== 管理密钥：
+
+[Fluffy client]
+Authenticating...
+== 验证中...
+
+[Fluffy client]
+Wrong key
+== 密钥错误
+
+[Fluffy client]
+Login as Voice Mod
+== 以语音管理员登录
+
+[Fluffy client]
+Voice players on this server
+== 此服务器上的语音玩家
+
+[Fluffy client]
+Refresh
+== 刷新
+
+[Fluffy client]
+No players in current voice room
+== 当前语音房间没有玩家
+
+[Fluffy client]
+Action
+== 操作
+
+[Fluffy client]
+slot %d
+== 槽位 %d
+
+[Fluffy client]
+Mini games
+== 小游戏
+
+[Fluffy client]
+Fluffy client Links
+== Fluffy client 链接
+
+[Fluffy client]
+Telegram
+== Telegram
+
+[Fluffy client]
+Check update
+== 检查更新
+
+[Fluffy client]
+Try Light
+== 试用 Light
+
+[Fluffy client]
+Config Files
+== 配置文件
+
+[Fluffy client]
+Fluffy client Settings
+== Fluffy client 设置
+
+[Fluffy client]
+Fluffy client Developers
+== Fluffy client 开发者
+
+[Fluffy client]
+Hide Settings Tabs
+== 隐藏设置标签
+
+[Fluffy client]
+Laser Glow
+== 激光发光
+
+[Fluffy client]
+Shotgun Glow
+== 霰弹发光
+
+[Fluffy client]
+Rocket Glow
+== 火箭发光
+
+[Fluffy client]
+Rocket
+== 火箭
+
+[Fluffy client]
+Prism
+== 棱镜
+
+[Fluffy client]
+Pulse
+== 脉冲
+
+[Fluffy client]
+Crystal
+== 水晶
+
+[Fluffy client]
+Power
+== 强度
+
+[Fluffy client]
+Nuke effects
+== 爆炸效果
+
+[Fluffy client]
+Enable Nuke effects
+== 启用爆炸效果
+
+[Fluffy client]
+Screen shake
+== 屏幕震动
+
+[Fluffy client]
+Nuke size
+== 爆炸大小
+
+[Fluffy client]
+Custom hooks
+== 自定义钩索
+
+[Fluffy client]
+Hook
+== 钩
+
+[Fluffy client]
+None
+== 无
+
+[Fluffy client]
+Whirlwind
+== 旋风
+
+[Fluffy client]
+Black hole
+== 黑洞
+
+[Fluffy client]
+Magic
+== 魔法
+
+[Fluffy client]
+Fire
+== 火焰
+
+[Fluffy client]
+Troll
+== 恶搞
+
+[Fluffy client]
+Lightning
+== 闪电
+
+[Fluffy client]
+Tentacle
+== 触手
+
+[Fluffy client]
+Style the hook
+== 钩索样式
+
+[Fluffy client]
+Style the tip
+== 钩尖样式
+
+[Fluffy client]
+Grow time
+== 生长时间
+
+[Fluffy client]
+Grab gust
+== 抓取气流
+
+[Fluffy client]
+Eye
+== 眼睛
+
+[Fluffy client]
+Wind lines
+== 风线
+
+[Fluffy client]
+Spin speed
+== 旋转速度
+
+[Fluffy client]
+Line thickness
+== 线条粗细
+
+[Fluffy client]
+Wind opacity
+== 风的不透明度
+
+[Fluffy client]
+Leaves
+== 树叶
+
+[Fluffy client]
+Dust
+== 尘埃
+
+[Fluffy client]
+Wind color
+== 风的颜色
+
+[Fluffy client]
+Disk
+== 圆盘
+
+[Fluffy client]
+Matter
+== 物质
+
+[Fluffy client]
+Spin
+== 旋转
+
+[Fluffy client]
+Disk color
+== 圆盘颜色
+
+[Fluffy client]
+Runes
+== 符文
+
+[Fluffy client]
+Sparkles
+== 闪光
+
+[Fluffy client]
+Spell color
+== 法术颜色
+
+[Fluffy client]
+Smoke
+== 烟雾
+
+[Fluffy client]
+Flames
+== 火焰
+
+[Fluffy client]
+Embers
+== 余烬
+
+[Fluffy client]
+Fire color
+== 火焰颜色
+
+[Fluffy client]
+Rays
+== 光线
+
+[Fluffy client]
+Flow
+== 流动
+
+[Fluffy client]
+Glitter
+== 闪粉
+
+[Fluffy client]
+Ribbon width
+== 丝带宽度
+
+[Fluffy client]
+Wall arcs
+== 贴墙弧线
+
+[Fluffy client]
+Jitter
+== 抖动
+
+[Fluffy client]
+Forks
+== 分叉
+
+[Fluffy client]
+Sparks
+== 火花
+
+[Fluffy client]
+Lightning color
+== 闪电颜色
+
+[Fluffy client]
+Suckers
+== 吸盘
+
+[Fluffy client]
+Writhing
+== 扭动
+
+[Fluffy client]
+Thickness
+== 粗细
+
+[Fluffy client]
+Slime
+== 粘液
+
+[Fluffy client]
+Flesh color
+== 肉色
+
+[Fluffy client]
+Hook effects
+== 钩索效果
+
+[Fluffy client]
+Air jump ring
+== 二段跳光环
+
+[Fluffy client]
+Disable jump particles
+== 关闭跳跃粒子
+
+[Fluffy client]
+Hammer slash
+== 锤子挥砍
+
+[Fluffy client]
+Disable hammer particles
+== 关闭锤子粒子
+
+[Fluffy client]
+Hook lasso
+== 钩索套索
+
+[Fluffy client]
+Hook box
+== 钩索方框
+
+[Fluffy client]
+Hook hold
+== 钩索蓄力
+
+[Fluffy client]
+Hold aura
+== 蓄力光环
+
+[Fluffy client]
+Hold burst
+== 蓄力爆发
+
+[Fluffy client]
+Energy motes
+== 能量粒子
+
+[Fluffy client]
+Weather
+== 天气
+
+[Fluffy client]
+Snow
+== 雪
+
+[Fluffy client]
+Rain
+== 雨
+
+[Fluffy client]
+Fireflies
+== 萤火虫
+
+[Fluffy client]
+Amount
+== 数量
+
+[Fluffy client]
+Dust color
+== 尘埃颜色
+
+[Fluffy client]
+Rain color
+== 雨的颜色
+
+[Fluffy client]
+Firefly color
+== 萤火虫颜色
+
+[Fluffy client]
+Dots
+== 圆点
+
+[Fluffy client]
+Snowflakes
+== 雪花
+
+[Fluffy client]
+Snow color
+== 雪的颜色
+
+[Fluffy client]
+Freeze lifesteal
+== 冻结吸血
+
+[Fluffy client]
+Shield
+== 护盾
+
+[Fluffy client]
+Reach
+== 范围
+
+[Fluffy client]
+Frost
+== 冰霜
+
+[Fluffy client]
+Custom hook color
+== 自定义钩索颜色
+
+[Fluffy client]
+Cold color
+== 冷色
+
+[Fluffy client]
+Freeze lightning
+== 冻结闪电
+
+[Fluffy client]
+Impact
+== 冲击
+
+[Fluffy client]
+Branches
+== 分支
+
+[Fluffy client]
+Shake
+== 震动
+
+[Fluffy client]
+Strike me
+== 劈中自己
+
+[Fluffy client]
+Join a server to preview the lightning
+== 进入服务器以预览闪电
+
+[Fluffy client]
+Enabled
+== 已启用
+
+[Fluffy client]
+Scale
+== 缩放
+
+[Fluffy client]
+Reset scale
+== 重置缩放
+
+[Fluffy client]
+Reset position
+== 重置位置
+
+[Fluffy client]
+Reset all
+== 全部重置
+
+[Fluffy client]
+disabled
+== 已关闭
+
+[Fluffy client]
+preview
+== 预览
+
+[Fluffy client]
+Reset All
+== 全部重置
+
+[Fluffy client]
+Disabled.
+== 已关闭。
+
+[Fluffy client]
+Failed to load PNG.
+== PNG 加载失败。
+
+[Fluffy client]
+Failed to upload PNG.
+== PNG 上传失败。
+
+[Fluffy client]
+Loaded image.
+== 图片已加载。
+
+[Fluffy client]
+Failed to read file.
+== 读取文件失败。
+
+[Fluffy client]
+Failed to upload image.
+== 图片上传失败。
+
+[Fluffy client]
+Failed to decode image.
+== 图片解码失败。
+
+[Fluffy client]
+Loaded animated image.
+== 动态图片已加载。
+
+[Fluffy client]
+Video backgrounds are unavailable in this build.
+== 此版本不支持视频背景。
+
+[Fluffy client]
+Failed to open video.
+== 打开视频失败。
+
+[Fluffy client]
+Failed to read video info.
+== 读取视频信息失败。
+
+[Fluffy client]
+No video stream found.
+== 未找到视频流。
+
+[Fluffy client]
+Unsupported video codec.
+== 不支持的视频编码。
+
+[Fluffy client]
+Failed to initialize video decoder.
+== 初始化视频解码器失败。
+
+[Fluffy client]
+Invalid video dimensions.
+== 视频尺寸无效。
+
+[Fluffy client]
+Failed to allocate video frames.
+== 分配视频帧失败。
+
+[Fluffy client]
+Failed to allocate RGBA frame.
+== 分配 RGBA 帧失败。
+
+[Fluffy client]
+Failed to initialize video scaler.
+== 初始化视频缩放器失败。
+
+[Fluffy client]
+Failed to decode first video frame.
+== 解码第一帧失败。
+
+[Fluffy client]
+Loaded video.
+== 视频已加载。
+
+[Fluffy client]
+No media selected.
+== 未选择媒体。
+
+[Fluffy client]
+Failed while decoding video.
+== 解码视频时失败。
+
+[Fluffy client]
+Back to Info
+== 返回信息
+
+[Fluffy client]
+Press any key to start
+== 按任意键开始
+
+[Fluffy client]
+Game Over
+== 游戏结束
+
+[Fluffy client]
+Victory
+== 胜利
+
+[Fluffy client]
+Draw - Stalemate
+== 和棋 — 僵局
+
+[Fluffy client]
+Draw - Fifty move rule
+== 和棋 — 五十步规则
+
+[Fluffy client]
+Draw - Threefold repetition
+== 和棋 — 三次重复
+
+[Fluffy client]
+Winner: White
+== 胜者：白方
+
+[Fluffy client]
+Winner: Black
+== 胜者：黑方
+
+[Fluffy client]
+Turn: White
+== 回合：白方
+
+[Fluffy client]
+Turn: Black
+== 回合：黑方
+
+[Fluffy client]
+White Wins
+== 白方胜利
+
+[Fluffy client]
+Black Wins
+== 黑方胜利
+
+[Fluffy client]
+All pairs found
+== 全部配对完成
+
+[Fluffy client]
+You Win
+== 你赢了
+
+[Fluffy client]
+Bot Wins
+== 机器人赢了
+
+[Fluffy client]
+All bricks cleared
+== 砖块已全部清除
+
+[Fluffy client]
+Numbers
+== 数字
+
+[Fluffy client]
+Clear
+== 清除
+
+[Fluffy client]
+Sudoku Solved
+== 数独已完成
+
+[Fluffy client]
+Get $200
+== 领取 $200
+
+[Fluffy client]
+Multiplier:
+== 倍数：
+
+[Fluffy client]
+Locked
+== 锁定
+
+[Fluffy client]
+Not enough funds
+== 余额不足
+
+[Fluffy client]
+Spinning...
+== 旋转中...
+
+[Fluffy client]
+SPIN
+== 旋转
+
+[Fluffy client]
+Type to search settings
+== 输入以搜索设置
+
+[Fluffy client]
+Element
+== 元素
+
+[Fluffy client]
+Casino
+== 赌场
+
+[Fluffy client]
+Snake
+== 贪吃蛇
+
+[Fluffy client]
+Minesweeper
+== 扫雷
+
+[Fluffy client]
+Chess
+== 国际象棋
+
+[Fluffy client]
+Memory
+== 记忆
+
+[Fluffy client]
+Pong
+== 乒乓
+
+[Fluffy client]
+Brick Breaker
+== 打砖块
+
+[Fluffy client]
+Sudoku
+== 数独
+
+[Fluffy client]
+Spin the reels, bet & win
+== 转动转轮，下注并获胜
+
+[Fluffy client]
+Arrows/WASD, Space restart
+== 方向键/WASD，空格重新开始
+
+[Fluffy client]
+LMB open, RMB flag, hover hints
+== 左键打开，右键插旗，悬停提示
+
+[Fluffy client]
+Font Awesome chess pieces
+== Font Awesome 棋子
+
+[Fluffy client]
+Find all matching pairs
+== 找出所有配对
+
+[Fluffy client]
+W/S or Up/Down to move paddle
+== W/S 或上/下移动挡板
+
+[Fluffy client]
+Break all bricks with the ball
+== 用球打掉所有砖块
+
+[Fluffy client]
+Click cell, 1-9 place, 0/Del clear
+== 点击格子，1-9 填入，0/Del 清除
+
+[Fluffy client]
+Easy
+== 简单
+
+[Fluffy client]
+Medium
+== 中等
+
+[Fluffy client]
+Hard
+== 困难
+
+[Gradient]
+Apply to
+== 应用到
+
+[Gradient]
+Own
+== 自己
+
+[Gradient]
+Others
+== 其他人
+
+[Gradient]
+All
+== 全部

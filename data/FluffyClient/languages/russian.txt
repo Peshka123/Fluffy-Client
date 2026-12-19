@@ -1,0 +1,2479 @@
+[Fluffy client]
+Checkbox
+== Чекбокс
+
+[Fluffy client]
+Sample text Aa
+== Пример текста Aa
+
+[Fluffy client]
+Legacy
+== Легаси
+
+[Fluffy client]
+Better UI
+== Улучшенный UI
+
+[Fluffy client]
+Choose Legacy
+== Выбрать легаси
+
+[Fluffy client]
+Choose Better UI
+== Выбрать улучшенный UI
+
+[Fluffy client]
+Chat Media
+== Чат-медиа
+
+[Fluffy client]
+Render media previews from chat links
+== Рендерить превью медиа из ссылок в чате
+
+[Fluffy client]
+Show photos in chat media
+== Показывать фото в чат-медиа
+
+[Fluffy client]
+Show GIFs in chat media
+== Показывать GIF в чат-медиа
+
+[Fluffy client]
+Content filtering
+== Фильтр контента
+
+[Fluffy client]
+Allowed media domains
+== Разрешённые домены медиа
+
+[Fluffy client]
+Media preview width
+== Ширина превью медиа
+
+[Fluffy client]
+Hide media bind
+== Бинд скрытия медиа
+
+[Fluffy client]
+Visuals
+== Визуал
+
+[Fluffy client]
+Gameplay
+== Геймплей
+
+[Fluffy client]
+Others
+== Другое
+
+[Fluffy client]
+Info
+== Инфо
+
+[Fluffy client]
+high fps intake
+== Высокий FPS
+
+[Fluffy client]
+HUD editor
+== HUD-редактор
+
+[Fluffy client]
+Open in HUD editor
+== Открыть в HUD-редакторе
+
+[Fluffy client]
+Join a game first
+== Сначала зайди в игру
+
+[Fluffy client]
+Visuals QoL
+== Удобства визуала
+
+[Fluffy client]
+Map preview in server list
+== Превью карты в списке серверов
+
+[Fluffy client]
+Show coordinates above tees
+== Показывать координаты над тии
+
+[Fluffy client]
+Show real hitbox
+== Показывать реальный хитбокс
+
+[Fluffy client]
+Real hitbox dot color
+== Цвет точки реального хитбокса
+
+[Fluffy client]
+Show player below indicator
+== Показывать индикатор игрока снизу
+
+[Fluffy client]
+Show current checkpoint in hud
+== Показывать текущий чекпоинт в HUD
+
+[Fluffy client]
+Show points in tab
+== Показывать поинты в табе
+
+[Fluffy client]
+Show friend icon in scoreboard
+== Показывать иконку друга в скорборде
+
+[Fluffy client]
+Show spectator nicknames
+== Показывать ники наблюдателей
+
+[Fluffy client]
+Show vote percentage
+== Показывать процент голосов
+
+[Fluffy client]
+Display max FPS
+== Показывать максимальный FPS
+
+[Fluffy client]
+Bestclient discord rpc (restart requires)
+== Discord RPC бестклиента (нужен перезапуск)
+
+[Fluffy client]
+Bind/Emote wheel scale
+== Масштаб колеса биндов/эмоций
+
+[Fluffy client]
+Scoreboard scale
+== Масштаб скорборда
+
+[Fluffy client]
+UI scale
+== Масштаб UI
+
+[Fluffy client]
+Jelly Tee
+== Джелли тии
+
+[Fluffy client]
+Enable Jelly Tee
+== Включить джелли тии
+
+[Fluffy client]
+Jelly Others
+== Джелли других
+
+[Fluffy client]
+Jelly strength
+== Сила джелли
+
+[Fluffy client]
+Jelly duration
+== Длительность джелли
+
+[Fluffy client]
+Corner indicator
+== Индикатор углов
+
+[Fluffy client]
+Enable corner indicator
+== Включить индикатор углов
+
+[Fluffy client]
+Only in team
+== Только в команде
+
+[Fluffy client]
+Show alive teammates
+== Показывать живых тиммейтов
+
+[Fluffy client]
+Show frozen teammates
+== Показывать зафриженных тиммейтов
+
+[Fluffy client]
+Indicate last teammate
+== Указывать последнего тиммейта
+
+[Fluffy client]
+Scale by distance
+== Масштаб от дистанции
+
+[Fluffy client]
+Ninja skin when frozen
+== Ниндзя-скин во фризе
+
+[Fluffy client]
+Alive size
+== Размер живого
+
+[Fluffy client]
+Frozen size
+== Размер во фризе
+
+[Fluffy client]
+Last teammate size
+== Размер последнего тиммейта
+
+[Fluffy client]
+Use custom colors
+== Свои цвета
+
+[Fluffy client]
+Alive color
+== Цвет живого
+
+[Fluffy client]
+Frozen color
+== Цвет фриза
+
+[Fluffy client]
+Last teammate color
+== Цвет последнего тиммейта
+
+[Fluffy client]
+Chat Bubbles
+== Чат-баблы
+
+[Fluffy client]
+Show chat bubbles above players
+== Показывать чат-баблы над игроками
+
+[Fluffy client]
+Show chat bubbles above you
+== Показывать чат-баблы над тобой
+
+[Fluffy client]
+Show chat bubbles in demo
+== Показывать чат-баблы в демо
+
+[Fluffy client]
+Chat bubble size
+== Размер чат-бабла
+
+[Fluffy client]
+Show for
+== Показывать
+
+[Fluffy client]
+Fade in
+== Появление
+
+[Fluffy client]
+Fade out
+== Исчезновение
+
+[Fluffy client]
+Stack animation
+== Стек-анимация
+
+[Fluffy client]
+Corner rounding
+== Скругление углов
+
+[Fluffy client]
+Text
+== Текст
+
+[Fluffy client]
+Outline
+== Обводка
+
+[Fluffy client]
+Gradient
+== Градиент
+
+[Fluffy client]
+Gradient nicknames
+== Градиент ников
+
+[Fluffy client]
+Gradient clans
+== Градиент кланов
+
+[Fluffy client]
+Gradient skin
+== Градиент скина
+
+[Fluffy client]
+Gradient everything
+== Градиент всего
+
+[Fluffy client]
+Animate speed
+== Скорость анимации
+
+[Fluffy client]
+Mode
+== Режим
+
+[Fluffy client]
+Skin
+== Скин
+
+[Fluffy client]
+Custom
+== Свой
+
+[Fluffy client]
+Color count
+== Число цветов
+
+[Fluffy client]
+Color 1
+== Цвет 1
+
+[Fluffy client]
+Color 2
+== Цвет 2
+
+[Fluffy client]
+Color 3
+== Цвет 3
+
+[Fluffy client]
+Color 4
+== Цвет 4
+
+[Fluffy client]
+Flying Name Plates
+== Летающие неймплейты
+
+[Fluffy client]
+Enable flying name plates
+== Включить летающие неймплейты
+
+[Fluffy client]
+Hide line
+== Скрыть линию
+
+[Fluffy client]
+Lift above player
+== Поднять над игроком
+
+[Fluffy client]
+Movement drag
+== Драг движения
+
+[Fluffy client]
+Follow speed
+== Скорость следования
+
+[Fluffy client]
+3D Particles
+== 3D частицы
+
+[Fluffy client]
+Enable 3D Particles
+== Включить 3D частицы
+
+[Fluffy client]
+Density
+== Плотность
+
+[Fluffy client]
+Particle type
+== Тип частиц
+
+[Fluffy client]
+Cube
+== Куб
+
+[Fluffy client]
+Heart
+== Сердце
+
+[Fluffy client]
+Mixed
+== Микс
+
+[Fluffy client]
+Size
+== Размер
+
+[Fluffy client]
+Color mode
+== Режим цвета
+
+[Fluffy client]
+Glow
+== Свечение
+
+[Fluffy client]
+Media Background
+== Медиа-фон
+
+[Fluffy client]
+Enable to main menu
+== Включить в главном меню
+
+[Fluffy client]
+Enable to game background
+== Включить на фоне игры
+
+[Fluffy client]
+No media files in backgrounds folder
+== Нет медиафайлов в папке backgrounds
+
+[Fluffy client]
+Map offset
+== Смещение карты
+
+[Fluffy client]
+0 keeps the image fixed to the screen. Higher values add camera parallax. Move the camera to see the effect.
+== 0 держит картинку на экране. Выше — параллакс камеры. Подвигай камеру, чтобы увидеть эффект.
+
+[Fluffy client]
+Hidden: overlay entities is 0.
+== Скрыто: overlay entities = 0.
+
+[Fluffy client]
+Cursor Trail
+== След курсора
+
+[Fluffy client]
+Enable
+== Включить
+
+[Fluffy client]
+Cursor
+== Курсор
+
+[Fluffy client]
+Trail size
+== Размер следа
+
+[Fluffy client]
+Number of frames
+== Число кадров
+
+[Fluffy client]
+Opacity
+== Прозрачность
+
+[Fluffy client]
+Sampling FPS
+== FPS сэмплинга
+
+[Fluffy client]
+Disable movement
+== Отключить движение
+
+[Fluffy client]
+Trail image
+== Картинка следа
+
+[Fluffy client]
+No images in CTrails folder
+== Нет картинок в папке CTrails
+
+[Fluffy client]
+Enable better UI
+== Включить улучшенный UI
+
+[Fluffy client]
+Better checkbox
+== Улучшенный чекбокс
+
+[Fluffy client]
+Better scrollbar
+== Улучшенный скроллбар
+
+[Fluffy client]
+Better tab option
+== Улучшенные вкладки
+
+[Fluffy client]
+Left
+== Слева
+
+[Fluffy client]
+Right
+== Справа
+
+[Fluffy client]
+Better color picker
+== Улучшенный выбор цвета
+
+[Fluffy client]
+Better font
+== Улучшенный шрифт
+
+[Fluffy client]
+UI Themes
+== Темы UI
+
+[Fluffy client]
+Scrollbar
+== Скроллбар
+
+[Fluffy client]
+Button
+== Кнопка
+
+[Fluffy client]
+Droplist
+== Дроплист
+
+[Fluffy client]
+Input field
+== Поле ввода
+
+[Fluffy client]
+Function block
+== Блок функции
+
+[Fluffy client]
+UI background
+== Фон UI
+
+[Fluffy client]
+Settings tabs
+== Вкладки настроек
+
+[Fluffy client]
+Badge
+== Бейдж
+
+[Fluffy client]
+Binds
+== Бинды
+
+[Fluffy client]
+Accent
+== Акцент
+
+[Fluffy client]
+Enable colorable background
+== Включить цветной фон
+
+[Fluffy client]
+Background color
+== Цвет фона
+
+[Fluffy client]
+Exported!
+== Экспортировано!
+
+[Fluffy client]
+Export
+== Экспорт
+
+[Fluffy client]
+Imported!
+== Импортировано!
+
+[Fluffy client]
+Import
+== Импорт
+
+[Fluffy client]
+Copy theme to clipboard
+== Копировать тему в буфер
+
+[Fluffy client]
+Paste theme from clipboard
+== Вставить тему из буфера
+
+[Fluffy client]
+Enable motion blur
+== Включить Motion Blur
+
+[Fluffy client]
+Blend strength
+== Сила смешивания
+
+[Fluffy client]
+Animations
+== Анимации
+
+[Fluffy client]
+Enable animations
+== Включить анимации
+
+[Fluffy client]
+Settings animation
+== Анимация настроек
+
+[Fluffy client]
+Settings (ms)
+== Настройки (мс)
+
+[Fluffy client]
+Chat message animations
+== Анимации сообщений чата
+
+[Fluffy client]
+Chat message (ms)
+== Сообщение чата (мс)
+
+[Fluffy client]
+Chat open animation
+== Анимация открытия чата
+
+[Fluffy client]
+Chat open (ms)
+== Открытие чата (мс)
+
+[Fluffy client]
+Chat typing animation
+== Анимация печати в чате
+
+[Fluffy client]
+Chat typing (ms)
+== Печать в чате (мс)
+
+[Fluffy client]
+Killfeed animation
+== Анимация киллфида
+
+[Fluffy client]
+Killfeed (ms)
+== Киллфид (мс)
+
+[Fluffy client]
+Main menu animation
+== Анимация главного меню
+
+[Fluffy client]
+Main menu speed
+== Скорость главного меню
+
+[Fluffy client]
+Music Player
+== Музыкальный плеер
+
+[Fluffy client]
+Enable music player
+== Включить музыкальный плеер
+
+[Fluffy client]
+Static
+== Статик
+
+[Fluffy client]
+Cover
+== Обложка
+
+[Fluffy client]
+Static color
+== Статик-цвет
+
+[Fluffy client]
+Visualizer mode
+== Режим визуалайзера
+
+[Fluffy client]
+Bottom
+== Снизу
+
+[Fluffy client]
+Center
+== Центр
+
+[Fluffy client]
+Up
+== Вверх
+
+[Fluffy client]
+Text scale
+== Масштаб текста
+
+[Fluffy client]
+Columns
+== Колонки
+
+[Fluffy client]
+Rounding
+== Скругление
+
+[Fluffy client]
+Soft
+== Софт
+
+[Fluffy client]
+Show song lyrics
+== Показывать текст песни
+
+[Fluffy client]
+Show current time
+== Показывать текущее время
+
+[Fluffy client]
+Keystrokes
+== Кейстроки
+
+[Fluffy client]
+Classic
+== Классика
+
+[Fluffy client]
+Minecraft
+== Майнкрафт
+
+[Fluffy client]
+Enable keyboard
+== Включить клавиатуру
+
+[Fluffy client]
+Full
+== Фулл
+
+[Fluffy client]
+Minimal
+== Минимал
+
+[Fluffy client]
+Micro
+== Микро
+
+[Fluffy client]
+Only A/D
+== Только A/D
+
+[Fluffy client]
+Pressed opacity
+== Прозрачность нажатия
+
+[Fluffy client]
+Enable LMB
+== Включить ЛКМ
+
+[Fluffy client]
+Enable RMB
+== Включить ПКМ
+
+[Fluffy client]
+Enable Space
+== Включить Space
+
+[Fluffy client]
+Enable mouse
+== Включить мышь
+
+[Fluffy client]
+Arrow
+== Стрелка
+
+[Fluffy client]
+Dot Dot
+== Дот дот
+
+[Fluffy client]
+Nothing
+== Ничего
+
+[Fluffy client]
+Aspect Ratio
+== Соотношение сторон
+
+[Fluffy client]
+Off (default)
+== Выкл (по умолчанию)
+
+[Fluffy client]
+Preset
+== Пресет
+
+[Fluffy client]
+Game only
+== Только игра
+
+[Fluffy client]
+Game no HUD
+== Игра без HUD
+
+[Fluffy client]
+Custom size
+== Свой размер
+
+[Fluffy client]
+Cursor as without stretch
+== Курсор как без растяжения
+
+[Fluffy client]
+Looks like you're on a server where this feature is forbidden
+== Похоже, на этом сервере эта фича запрещена
+
+[Fluffy client]
+Unavailable while camera zoom is disabled
+== Недоступно, пока зум камеры выключен
+
+[Fluffy client]
+Physic Balls
+== Физик боллы
+
+[Fluffy client]
+Ball amount: %d
+== Количество шаров: %d
+
+[Fluffy client]
+Clear all balls
+== Убрать все шары
+
+[Fluffy client]
+Ball skin
+== Скин шара
+
+[Fluffy client]
+Spawn count
+== Число спавна
+
+[Fluffy client]
+New Ball
+== Новый шар
+
+[Fluffy client]
+New Ball Cursor
+== Новый шар на курсоре
+
+[Fluffy client]
+ticks
+== тики
+
+[Fluffy client]
+Inputs
+== Инпуты
+
+[Fluffy client]
+Enable Inputs
+== Включить инпуты
+
+[Fluffy client]
+Fast
+== Фаст
+
+[Fluffy client]
+Best
+== Бест
+
+[Fluffy client]
+Saiko
+== Сайко
+
+[Fluffy client]
+Delta
+== Дельта
+
+[Fluffy client]
+Cloud
+== Клауд
+
+[Fluffy client]
+Prediction offset
+== Предикшен оффсет
+
+[Fluffy client]
+Fast Input others
+== Фаст инпут других
+
+[Fluffy client]
+Smoothing
+== Сглаживание
+
+[Fluffy client]
+Latency compensation
+== Компенсация задержки
+
+[Fluffy client]
+Interpolation
+== Интерполяция
+
+[Fluffy client]
+Linear
+== Линейная
+
+[Fluffy client]
+Cubic
+== Кубическая
+
+[Fluffy client]
+Smooth
+== Плавная
+
+[Fluffy client]
+Best input others
+== Бест инпут других
+
+[Fluffy client]
+Saiko input others
+== Сайко инпут других
+
+[Fluffy client]
+Delta input others
+== Дельта инпут других
+
+[Fluffy client]
+F input others
+== F инпут других
+
+[Fluffy client]
+Cloud input others
+== Клауд инпут других
+
+[Fluffy client]
+Sub-Tick aiming
+== Сабтик аиминг
+
+[Fluffy client]
+Repredict on mid-tick hook direction change (may lag)
+== Репредикт при смене направления хука в середине тика (может лагать)
+
+[Fluffy client]
+Auto margin
+== Автомаргин
+
+[Fluffy client]
+Input Debounce
+== Инпут дебаунс
+
+[Fluffy client]
+Snap Tap
+== Снап тап
+
+[Fluffy client]
+Off
+== Выкл
+
+[Fluffy client]
+Delay
+== Задержка
+
+[Fluffy client]
+Gores mode
+== Режим горес
+
+[Fluffy client]
+Enable gores mode
+== Включить режим горес
+
+[Fluffy client]
+Disable if you have shotgun, grenade or laser
+== Выключать, если есть дробовик, граната или лазер
+
+[Fluffy client]
+Optimizer
+== Оптимизатор
+
+[Fluffy client]
+Enable optimizer
+== Включить оптимизатор
+
+[Fluffy client]
+Disable all particles render
+== Отключить рендер всех частиц
+
+[Fluffy client]
+Disable map quads render
+== Отключить рендер квадов карты
+
+[Fluffy client]
+Disable high detail
+== Отключить высокую детализацию
+
+[Fluffy client]
+FPS fog (cull outside limit)
+== FPS-туман (отрезать за лимитом)
+
+[Fluffy client]
+FPS fog
+== FPS-туман
+
+[Fluffy client]
+Render FPS fog rectangle
+== Рендерить прямоугольник FPS-тумана
+
+[Fluffy client]
+Cull map tiles outside FPS fog
+== Отсекать тайлы карты за FPS-туманом
+
+[Fluffy client]
+Radius
+== Радиус
+
+[Fluffy client]
+Zoom %
+== Зум %
+
+[Fluffy client]
+Radius (tiles)
+== Радиус (тайлы)
+
+[Fluffy client]
+Visible area (%)
+== Видимая область (%)
+
+[Fluffy client]
+Performance
+== Производительность
+
+[Fluffy client]
+High DDNet Process Priority
+== Высокий приоритет процесса DDNet
+
+[Fluffy client]
+Lower Discords Process Priority
+== Понизить приоритет процесса Discord
+
+[Fluffy client]
+Gameplay QoL
+== Удобства геймплея
+
+[Fluffy client]
+Automatic update
+== Автообновление
+
+[Fluffy client]
+Cinematic camera
+== Синематик камера
+
+[Fluffy client]
+Strength
+== Сила
+
+[Fluffy client]
+Extend zoom (0.5 steps)
+== Расширить зум (шаг 0.5)
+
+[Fluffy client]
+Better spectate
+== Беттер спектейт
+
+[Fluffy client]
+Replace your say /pause bind (default: Q) with +specpause (pause/spec radio)
+== Заменить бинд say /pause (по умолчанию: Q) на +specpause (пауза/спек радио)
+
+[Fluffy client]
+Show delay
+== Показывать задержку
+
+[Fluffy client]
+Notify when moved in spec
+== Уведомлять, когда тебя двигают в спеке
+
+[Fluffy client]
+Notification text
+== Текст уведомления
+
+[Fluffy client]
+Lock team automatically after joining
+== Автолок команды после входа
+
+[Fluffy client]
+Auto lock delay
+== Задержка автолока
+
+[Fluffy client]
+Confirm before quitting
+== Подтверждение перед выходом
+
+[Fluffy client]
+Moving/ego tiles prediction
+== Предикшен мувинг/эго тайлов
+
+[Fluffy client]
+Fast Actions
+== Фаст экшенс
+
+[Fluffy client]
+Enable Fast Actions
+== Включить фаст экшенс
+
+[Fluffy client]
+Selected slot
+== Выбранный слот
+
+[Fluffy client]
+Name:
+== Имя:
+
+[Fluffy client]
+Name (optional)
+== Имя (необязательно)
+
+[Fluffy client]
+Clear command
+== Очистить команду
+
+[Fluffy client]
+In game: hold bind key, press 1..6, release key to execute
+== В игре: зажми бинд, нажми 1..6, отпусти клавишу, чтобы выполнить
+
+[Fluffy client]
+Fast Actions key
+== Клавиша фаст экшенс
+
+[Fluffy client]
+Finish Prediction
+== Финиш предикшен
+
+[Fluffy client]
+Enable finish prediction
+== Включить финиш предикшен
+
+[Fluffy client]
+Show time
+== Показывать время
+
+[Fluffy client]
+Time left
+== Оставшееся время
+
+[Fluffy client]
+Finish time
+== Время финиша
+
+[Fluffy client]
+Show milliseconds
+== Показывать миллисекунды
+
+[Fluffy client]
+Show percentage
+== Показывать процент
+
+[Fluffy client]
+Show always
+== Показывать всегда
+
+[Fluffy client]
+Consider freeze walls
+== Учитывать фриз-стены
+
+[Fluffy client]
+Edge Info
+== Эдж инфо
+
+[Fluffy client]
+Show edge info
+== Показывать эдж инфо
+
+[Fluffy client]
+Show edge info about freeze
+== Эдж инфо про фриз
+
+[Fluffy client]
+Show edge info about jumps
+== Эдж инфо про прыжки
+
+[Fluffy client]
+Color when over freeze
+== Цвет над фризом
+
+[Fluffy client]
+Color when over kill
+== Цвет над киллом
+
+[Fluffy client]
+Color when falling safely
+== Цвет безопасного падения
+
+[Fluffy client]
+Chat QoL
+== Удобства чата
+
+[Fluffy client]
+Save unsent messages
+== Сохранять неотправленные сообщения
+
+[Fluffy client]
+Silent typing
+== Тихая печать
+
+[Fluffy client]
+Commands in other layout
+== Команды в другой раскладке
+
+[Fluffy client]
+Reply/copy message menu
+== Меню ответа/копирования сообщения
+
+[Fluffy client]
+Notify about saves on map
+== Уведомлять о сейвах на карте
+
+[Fluffy client]
+Twitch Chat
+== Твич-чат
+
+[Fluffy client]
+Nick
+== Ник
+
+[Fluffy client]
+Stop
+== Стоп
+
+[Fluffy client]
+Start
+== Старт
+
+[Fluffy client]
+Browser Utils
+== Браузер утилиты
+
+[Fluffy client]
+Auto server list refresh
+== Автообновление списка серверов
+
+[Fluffy client]
+Seconds
+== Секунды
+
+[Fluffy client]
+Short EGO/KoG server name
+== Короткое имя сервера EGO/KoG
+
+[Fluffy client]
+Show finished map on EGO
+== Показывать пройденную карту на EGO
+
+[Fluffy client]
+Show finished map on Legit Network
+== Показывать пройденную карту на Legit Network
+
+[Fluffy client]
+Use Fluffy client MasterServer
+== Использовать мастерсервер Fluffy client
+
+[Fluffy client]
+Rollback Demo
+== Роллбэк демо
+
+[Fluffy client]
+Enable rollback demo recording
+== Включить запись роллбэк демо
+
+[Fluffy client]
+Rollback length
+== Длина роллбэка
+
+[Fluffy client]
+Rollback bind
+== Бинд роллбэка
+
+[Fluffy client]
+Focus Mode
+== Фокус-режим
+
+[Fluffy client]
+Enable Focus Mode
+== Включить фокус-режим
+
+[Fluffy client]
+Hide Player Names
+== Скрыть имена игроков
+
+[Fluffy client]
+Hide Visual Effects
+== Скрыть визуальные эффекты
+
+[Fluffy client]
+Hide HUD
+== Скрыть HUD
+
+[Fluffy client]
+Hide Song Player
+== Скрыть плеер
+
+[Fluffy client]
+Hide Unnecessary UI
+== Скрыть лишний UI
+
+[Fluffy client]
+Hide Chat
+== Скрыть чат
+
+[Fluffy client]
+Hide Scoreboard
+== Скрыть скорборд
+
+[Fluffy client]
+Auto reply when chat is hidden
+== Автоответ, когда чат скрыт
+
+[Fluffy client]
+Focus mode bind
+== Бинд фокус-режима
+
+[Fluffy client]
+Voice Moderation
+== Модерация войса
+
+[Fluffy client]
+Voice Binds
+== Войс-бинды
+
+[Fluffy client]
+Voice
+== Войс
+
+[Fluffy client]
+Push-to-talk
+== Пуш-ту-толк
+
+[Fluffy client]
+Mute microphone
+== Мут микрофона
+
+[Fluffy client]
+Mute headphones
+== Мут наушников
+
+[Fluffy client]
+System default
+== Системное по умолчанию
+
+[Fluffy client]
+Device #%d
+== Устройство #%d
+
+[Fluffy client]
+Enable voice chat
+== Включить войс-чат
+
+[Fluffy client]
+In-Game Only
+== Только в игре
+
+[Fluffy client]
+Use team0
+== Использовать team0
+
+[Fluffy client]
+Enable your group
+== Включить свою группу
+
+[Fluffy client]
+Radius filter
+== Фильтр по радиусу
+
+[Fluffy client]
+Radius (tiles)
+== Радиус (тайлы)
+
+[Fluffy client]
+Activation mode
+== Режим активации
+
+[Fluffy client]
+Automatic
+== Автоматически
+
+[Fluffy client]
+VAD threshold (%)
+== Порог VAD (%)
+
+[Fluffy client]
+VAD release delay (ms)
+== Задержка отпускания VAD (мс)
+
+[Fluffy client]
+Mic check (loopback)
+== Проверка микрофона (свой голос)
+
+[Fluffy client]
+Mic level
+== Уровень микрофона
+
+[Fluffy client]
+Mic gain
+== Усиление микрофона
+
+[Fluffy client]
+Voice volume
+== Громкость войса
+
+[Fluffy client]
+Microphone
+== Микрофон
+
+[Fluffy client]
+Headphones
+== Наушники
+
+[Fluffy client]
+Status
+== Статус
+
+[Fluffy client]
+Connected
+== Подключено
+
+[Fluffy client]
+Offline
+== Оффлайн
+
+[Fluffy client]
+Reload servers
+== Обновить серверы
+
+[Fluffy client]
+Available servers
+== Доступные серверы
+
+[Fluffy client]
+Loading server list...
+== Загрузка списка серверов...
+
+[Fluffy client]
+No servers loaded
+== Серверы не загружены
+
+[Fluffy client]
+Voice commands
+== Команды войса
+
+[Fluffy client]
+!vmute "name" / !vunmute "name"
+== !vmute "имя" / !vunmute "имя"
+
+[Fluffy client]
+!volume "name" 0-100
+== !volume "имя" 0-100
+
+[Fluffy client]
+!vradius on/off/<tiles>
+== !vradius on/off/<тайлы>
+
+[Fluffy client]
+Client Indicator
+== Индикатор клиента
+
+[Fluffy client]
+Show indicator in name plates
+== Показывать индикатор в неймплейтах
+
+[Fluffy client]
+Show above yourself
+== Показывать над собой
+
+[Fluffy client]
+Name plate indicator size
+== Размер индикатора в неймплейте
+
+[Fluffy client]
+Show indicator in scoreboard
+== Показывать индикатор в скорборде
+
+[Fluffy client]
+Scoreboard indicator size
+== Размер индикатора в скорборде
+
+[Fluffy client]
+Not connected to voice server
+== Нет подключения к войс-серверу
+
+[Fluffy client]
+Voice Moderator Login
+== Вход модератора войса
+
+[Fluffy client]
+Mod key:
+== Мод-ключ:
+
+[Fluffy client]
+Authenticating...
+== Проверка...
+
+[Fluffy client]
+Wrong key
+== Неверный ключ
+
+[Fluffy client]
+Login as Voice Mod
+== Войти как мод войса
+
+[Fluffy client]
+Voice players on this server
+== Игроки войса на этом сервере
+
+[Fluffy client]
+Refresh
+== Обновить
+
+[Fluffy client]
+No players in current voice room
+== В текущей войс-комнате нет игроков
+
+[Fluffy client]
+Action
+== Действие
+
+[Fluffy client]
+slot %d
+== слот %d
+
+[Fluffy client]
+Mini games
+== Мини-игры
+
+[Fluffy client]
+Fluffy client Links
+== Ссылки Fluffy client
+
+[Fluffy client]
+Discord
+== Дискорд
+
+[Fluffy client]
+Telegram
+== Телеграм
+
+[Fluffy client]
+Check update
+== Чек апдейт
+
+[Fluffy client]
+Try Light
+== Попробовать Лайт
+
+[Fluffy client]
+Config Files
+== Файлы конфигов
+
+[Fluffy client]
+Fluffy client Settings
+== Настройки Fluffy client
+
+[Fluffy client]
+Fluffy client Developers
+== Разработчики Fluffy client
+
+[Fluffy client]
+Hide Settings Tabs
+== Скрыть вкладки настроек
+
+[Fluffy client]
+Laser Glow
+== Свечение лазера
+
+[Fluffy client]
+Shotgun Glow
+== Свечение дробовика
+
+[Fluffy client]
+Rocket Glow
+== Свечение ракеты
+
+[Fluffy client]
+Rocket
+== Ракета
+
+[Fluffy client]
+Prism
+== Призма
+
+[Fluffy client]
+Pulse
+== Пульс
+
+[Fluffy client]
+Crystal
+== Кристалл
+
+[Fluffy client]
+Power
+== Мощность
+
+[Fluffy client]
+Nuke effects
+== Эффекты ньюка
+
+[Fluffy client]
+Enable Nuke effects
+== Включить эффекты ньюка
+
+[Fluffy client]
+Screen shake
+== Тряска экрана
+
+[Fluffy client]
+Nuke size
+== Размер ньюка
+
+[Fluffy client]
+Custom hooks
+== Кастомные хуки
+
+[Fluffy client]
+Hook
+== Хук
+
+[Fluffy client]
+None
+== Нет
+
+[Fluffy client]
+Whirlwind
+== Вихрь
+
+[Fluffy client]
+Black hole
+== Чёрная дыра
+
+[Fluffy client]
+Magic
+== Магия
+
+[Fluffy client]
+Fire
+== Огонь
+
+[Fluffy client]
+Troll
+== Тролль
+
+[Fluffy client]
+Lightning
+== Молния
+
+[Fluffy client]
+Tentacle
+== Щупальце
+
+[Fluffy client]
+Style the hook
+== Стилизовать хук
+
+[Fluffy client]
+Style the tip
+== Стилизовать кончик
+
+[Fluffy client]
+Grow time
+== Время роста
+
+[Fluffy client]
+Grab gust
+== Порыв захвата
+
+[Fluffy client]
+Eye
+== Глаз
+
+[Fluffy client]
+Wind lines
+== Линии ветра
+
+[Fluffy client]
+Spin speed
+== Скорость вращения
+
+[Fluffy client]
+Line thickness
+== Толщина линии
+
+[Fluffy client]
+Wind opacity
+== Прозрачность ветра
+
+[Fluffy client]
+Leaves
+== Листья
+
+[Fluffy client]
+Dust
+== Пыль
+
+[Fluffy client]
+Wind color
+== Цвет ветра
+
+[Fluffy client]
+Disk
+== Диск
+
+[Fluffy client]
+Matter
+== Материя
+
+[Fluffy client]
+Spin
+== Вращение
+
+[Fluffy client]
+Disk color
+== Цвет диска
+
+[Fluffy client]
+Runes
+== Руны
+
+[Fluffy client]
+Sparkles
+== Искры
+
+[Fluffy client]
+Spell color
+== Цвет заклинания
+
+[Fluffy client]
+Smoke
+== Дым
+
+[Fluffy client]
+Flames
+== Пламя
+
+[Fluffy client]
+Embers
+== Угли
+
+[Fluffy client]
+Fire color
+== Цвет огня
+
+[Fluffy client]
+Rays
+== Лучи
+
+[Fluffy client]
+Flow
+== Поток
+
+[Fluffy client]
+Glitter
+== Блёстки
+
+[Fluffy client]
+Ribbon width
+== Ширина ленты
+
+[Fluffy client]
+Wall arcs
+== Дуги у стены
+
+[Fluffy client]
+Jitter
+== Дрожание
+
+[Fluffy client]
+Forks
+== Развилки
+
+[Fluffy client]
+Sparks
+== Искры
+
+[Fluffy client]
+Lightning color
+== Цвет молнии
+
+[Fluffy client]
+Suckers
+== Присоски
+
+[Fluffy client]
+Writhing
+== Извивание
+
+[Fluffy client]
+Thickness
+== Толщина
+
+[Fluffy client]
+Slime
+== Слизь
+
+[Fluffy client]
+Flesh color
+== Цвет плоти
+
+[Fluffy client]
+Hook effects
+== Эффекты хука
+
+[Fluffy client]
+Air jump ring
+== Кольцо прыжка в воздухе
+
+[Fluffy client]
+Disable jump particles
+== Отключить частицы прыжка
+
+[Fluffy client]
+Hammer slash
+== Взмах молота
+
+[Fluffy client]
+Disable hammer particles
+== Отключить частицы молота
+
+[Fluffy client]
+Hook lasso
+== Лассо хука
+
+[Fluffy client]
+Hook box
+== Бокс хука
+
+[Fluffy client]
+Hook hold
+== Удержание хука
+
+[Fluffy client]
+Hold aura
+== Аура удержания
+
+[Fluffy client]
+Hold burst
+== Вспышка удержания
+
+[Fluffy client]
+Energy motes
+== Частицы энергии
+
+[Fluffy client]
+Weather
+== Погода
+
+[Fluffy client]
+Snow
+== Снег
+
+[Fluffy client]
+Rain
+== Дождь
+
+[Fluffy client]
+Fireflies
+== Светлячки
+
+[Fluffy client]
+Amount
+== Количество
+
+[Fluffy client]
+Dust color
+== Цвет пыли
+
+[Fluffy client]
+Rain color
+== Цвет дождя
+
+[Fluffy client]
+Firefly color
+== Цвет светлячков
+
+[Fluffy client]
+Dots
+== Точки
+
+[Fluffy client]
+Snowflakes
+== Снежинки
+
+[Fluffy client]
+Snow color
+== Цвет снега
+
+[Fluffy client]
+Freeze lifesteal
+== Фриз лайфстил
+
+[Fluffy client]
+Shield
+== Щит
+
+[Fluffy client]
+Reach
+== Дальность
+
+[Fluffy client]
+Frost
+== Мороз
+
+[Fluffy client]
+Custom hook color
+== Свой цвет хука
+
+[Fluffy client]
+Cold color
+== Холодный цвет
+
+[Fluffy client]
+Freeze lightning
+== Фриз-молния
+
+[Fluffy client]
+Impact
+== Удар
+
+[Fluffy client]
+Branches
+== Ветки
+
+[Fluffy client]
+Shake
+== Тряска
+
+[Fluffy client]
+Strike me
+== Ударить в меня
+
+[Fluffy client]
+Join a server to preview the lightning
+== Зайди на сервер, чтобы увидеть превью молнии
+
+[Fluffy client]
+Enabled
+== Включено
+
+[Fluffy client]
+Scale
+== Масштаб
+
+[Fluffy client]
+Reset scale
+== Сбросить масштаб
+
+[Fluffy client]
+Reset position
+== Сбросить позицию
+
+[Fluffy client]
+Reset all
+== Сбросить всё
+
+[Fluffy client]
+disabled
+== выключено
+
+[Fluffy client]
+preview
+== превью
+
+[Fluffy client]
+Reset All
+== Сбросить всё
+
+[Fluffy client]
+Disabled.
+== Выключено.
+
+[Fluffy client]
+Failed to load PNG.
+== Не удалось загрузить PNG.
+
+[Fluffy client]
+Failed to upload PNG.
+== Не удалось отправить PNG.
+
+[Fluffy client]
+Loaded image.
+== Картинка загружена.
+
+[Fluffy client]
+Failed to read file.
+== Не удалось прочитать файл.
+
+[Fluffy client]
+Failed to upload image.
+== Не удалось отправить картинку.
+
+[Fluffy client]
+Failed to decode image.
+== Не удалось декодировать картинку.
+
+[Fluffy client]
+Loaded animated image.
+== Анимированная картинка загружена.
+
+[Fluffy client]
+Video backgrounds are unavailable in this build.
+== Видеофоны недоступны в этой сборке.
+
+[Fluffy client]
+Failed to open video.
+== Не удалось открыть видео.
+
+[Fluffy client]
+Failed to read video info.
+== Не удалось прочитать инфо видео.
+
+[Fluffy client]
+No video stream found.
+== Видеопоток не найден.
+
+[Fluffy client]
+Unsupported video codec.
+== Неподдерживаемый видеокодек.
+
+[Fluffy client]
+Failed to initialize video decoder.
+== Не удалось запустить видео декодер.
+
+[Fluffy client]
+Invalid video dimensions.
+== Неверный размер видео.
+
+[Fluffy client]
+Failed to allocate video frames.
+== Не удалось выделить кадры видео.
+
+[Fluffy client]
+Failed to allocate RGBA frame.
+== Не удалось выделить RGBA-кадр.
+
+[Fluffy client]
+Failed to initialize video scaler.
+== Не удалось запустить видеоскейлер.
+
+[Fluffy client]
+Failed to decode first video frame.
+== Не удалось декодировать первый кадр видео.
+
+[Fluffy client]
+Loaded video.
+== Видео загружено.
+
+[Fluffy client]
+No media selected.
+== Медиа не выбрано.
+
+[Fluffy client]
+Failed while decoding video.
+== Ошибка при декодировании видео.
+
+[Fluffy client]
+Back to Info
+== Назад в инфо
+
+[Fluffy client]
+Press any key to start
+== Нажми любую клавишу, чтобы начать
+
+[Fluffy client]
+Game Over
+== Гейм овер
+
+[Fluffy client]
+Victory
+== Победа
+
+[Fluffy client]
+Draw - Stalemate
+== Ничья — пат
+
+[Fluffy client]
+Draw - Fifty move rule
+== Ничья — правило 50 ходов
+
+[Fluffy client]
+Draw - Threefold repetition
+== Ничья — троекратное повторение
+
+[Fluffy client]
+Winner: White
+== Победитель: белые
+
+[Fluffy client]
+Winner: Black
+== Победитель: чёрные
+
+[Fluffy client]
+Turn: White
+== Ход: белые
+
+[Fluffy client]
+Turn: Black
+== Ход: чёрные
+
+[Fluffy client]
+White Wins
+== Победа белых
+
+[Fluffy client]
+Black Wins
+== Победа чёрных
+
+[Fluffy client]
+All pairs found
+== Все пары найдены
+
+[Fluffy client]
+You Win
+== Ты выиграл
+
+[Fluffy client]
+Bot Wins
+== Бот выиграл
+
+[Fluffy client]
+All bricks cleared
+== Все кирпичи разбиты
+
+[Fluffy client]
+Numbers
+== Цифры
+
+[Fluffy client]
+Clear
+== Очистить
+
+[Fluffy client]
+Sudoku Solved
+== Судоку решён
+
+[Fluffy client]
+Get $200
+== Получить $200
+
+[Fluffy client]
+Multiplier:
+== Множитель:
+
+[Fluffy client]
+Locked
+== Лок
+
+[Fluffy client]
+Not enough funds
+== Не хватает средств
+
+[Fluffy client]
+Spinning...
+== Крутится...
+
+[Fluffy client]
+SPIN
+== КРУТИТЬ
+
+[Fluffy client]
+Type to search settings
+== Введи текст для поиска настроек
+
+[Fluffy client]
+Element
+== Элемент
+
+[Fluffy client]
+Casino
+== Казино
+
+[Fluffy client]
+Snake
+== Снейк
+
+[Fluffy client]
+Minesweeper
+== Майнсвипер
+
+[Fluffy client]
+Chess
+== Шахматы
+
+[Fluffy client]
+Memory
+== Мемори
+
+[Fluffy client]
+Pong
+== Понг
+
+[Fluffy client]
+Brick Breaker
+== Брик брейкер
+
+[Fluffy client]
+Sudoku
+== Судоку
+
+[Fluffy client]
+Spin the reels, bet & win
+== Крути барабаны, ставь и выигрывай
+
+[Fluffy client]
+Arrows/WASD, Space restart
+== Стрелки/WASD, Space — рестарт
+
+[Fluffy client]
+LMB open, RMB flag, hover hints
+== ЛКМ открыть, ПКМ флаг, наведение — подсказки
+
+[Fluffy client]
+Font Awesome chess pieces
+== Фигуры Font Awesome
+
+[Fluffy client]
+Find all matching pairs
+== Найди все пары
+
+[Fluffy client]
+W/S or Up/Down to move paddle
+== W/S или вверх/вниз двигают ракетку
+
+[Fluffy client]
+Break all bricks with the ball
+== Разбей все кирпичи мячом
+
+[Fluffy client]
+Click cell, 1-9 place, 0/Del clear
+== Клик по клетке, 1-9 поставить, 0/Del стереть
+
+[Fluffy client]
+Easy
+== Легко
+
+[Fluffy client]
+Medium
+== Средне
+
+[Fluffy client]
+Hard
+== Сложно
+
+[Gradient]
+Apply to
+== Применить к
+
+[Gradient]
+Own
+== Свои
+
+[Gradient]
+Others
+== Другие
+
+[Gradient]
+All
+== Все
+
+[Fluffy client]
+Changelog
+== Список изменений
+
+[Fluffy client]
+Refresh
+== Обновить
+
+[Fluffy client]
+Open
+== Открыть
+
+[Fluffy client]
+Latest
+== Последний
+
+[Fluffy client]
+Pre-release
+== Пререлиз
+
+[Fluffy client]
+No description
+== Нет описания
+
+[Fluffy client]
+No releases
+== Релизов нет
+
+[Fluffy client]
+Loading releases...
+== Загрузка релизов...
+
+[Fluffy client]
+Updating...
+== Обновление...
+
+[Fluffy client]
+Couldn't load releases
+== Не удалось загрузить релизы
+
+[Fluffy client]
+Couldn't parse releases
+== Не удалось прочитать релизы
+
+[Fluffy client]
+GitHub rate limit reached
+== Лимит запросов GitHub
+
+[Fluffy client]
+Swift
+== Быстрый
+
+[Fluffy client]
+Balanced
+== Баланс
+
+[Fluffy client]
+Heavy
+== Тяжёлый
+
+[Fluffy client]
+Compensation
+== Компенсация
+
+[Fluffy client]
+Weight
+== Вес движения
+
+[Fluffy client]
+Hitbox distance limit
+== Предел смещения
+
+[Fluffy client]
+Correction recovery
+== Коррекции
+
+[Fluffy client]
+Response time
+== Время реакции
+
+[Fluffy client]
+Reversal recovery
+== Смена направления
+
+[Fluffy client]
+Reset this mode
+== Сбросить этот режим
+
+[Fluffy client]
+Max distance: 1/3 tile. Buttons stay immediate.
+== Предел: 1/3 блока. Кнопки без задержки.
+
+[Fluffy client]
+Visual lead up to 12 ms. Does not change network latency or server physics.
+== Визуальное опережение до 12 мс. Не меняет пинг и физику сервера.
+
+[Fluffy client]
+Absorb small prediction corrections. Higher values feel softer.
+== Сглаживает небольшие коррекции предсказания. Больше — мягче.
+
+[Fluffy client]
+Visual weight in milliseconds. Movement buttons, jump and hook stay immediate.
+== Визуальный вес в миллисекундах. Движение, прыжок и хук отправляются сразу.
+
+[Fluffy client]
+Distance from the physical center. Hard maximum is 10.66 world units (one third tile).
+== Расстояние от физического центра. Максимум — 10,66 игровых единиц (треть блока).
+
+[Fluffy client]
+How long small position corrections take to settle. Actual teleports reset immediately.
+== Время сглаживания малых коррекций. Настоящие телепорты сбрасывают состояние.
+
+[Fluffy client]
+How quickly the visual offset follows movement. Lower values feel sharper.
+== Скорость изменения визуального смещения. Меньше — резче отклик.
+
+[Fluffy client]
+Reduce visual lag or lead when changing direction. Higher values recover faster.
+== Уменьшает визуальное отставание или опережение при развороте. Больше — быстрее.
+
+[Fluffy client]
+Immediate input updates
+== Мгновенное обновление ввода
+
+[Fluffy client]
+Send changed buttons and refresh prediction without waiting for the next tick. Does not remove network ping.
+== Отправлять изменения кнопок и обновлять предсказание между тиками. Не убирает сетевой пинг.
+
+[Fluffy client]
+Predict fresh movement through up to 20 ms of actual physics, like Fast input.
+== Предсказывает свежие нажатия через физику игры на срок до 20 мс, как Fast input.
+
+[Fluffy client]
+Max distance: 1/3 tile. Fresh input prediction.
+== Предел: 1/3 блока. Предсказание свежего ввода.
+
+[Fluffy client]
+Fast prediction
+== Опережение Fast
+
+[Fluffy client]
+Fast prediction uses milliseconds; 20 ms is one simulation tick.
+== Опережение в миллисекундах. 20 мс — один тик физики игры.
+
+[Fluffy client]
+Blend changes between old and rebuilt prediction. Ordinary motion is not filtered.
+== Сглаживает изменения пересчитанной траектории. Обычное движение идёт без дополнительного фильтра.
+
+[Fluffy client]
+Shorten the prediction lead and soften changes. Does not delay sending buttons.
+== Уменьшает опережение и смягчает изменения траектории. Не задерживает отправку кнопок.
+
+[Fluffy client]
+How quickly fresh prediction changes settle. Lower values feel sharper.
+== Время сглаживания изменений от свежих нажатий. Меньше — острее отклик.
+
+Light
+== Лёгкий
+
+Super responsive
+== Суперотзывчивый
+
+Apply suggested preset
+== Применить предложенный пресет
+
+Smoothing reduces the prediction horizon. Correction recovery is separate.
+== Smoothing уменьшает горизонт. Время гашения поправки настраивается отдельно.
+
+Input profiles
+== Профили ввода
+
+Animations: on
+== Анимации: вкл
+
+Animations: off
+== Анимации: выкл
+
+XIII seals / settings atlas
+== XIII печатей / атлас настроек
+
+Choose a seal to unfold its page
+== Выберите печать, чтобы раскрыть её страницу
+
+Default: 20 ms. Maximum: 60 ms (three simulation ticks).
+== По умолчанию: 20 мс. Максимум: 60 мс (три тика физики).
+
+Choose a seal to expand Arcana
+== Выберите печать — Аркана раскроется вокруг настроек
+
+XIV seals / settings atlas
+== XIV печатей / атлас настроек
+
+UI sound: on
+== Звук: вкл
+
+UI sound: off
+== Звук: выкл
+
+Fluffy Client
+== Fluffy Client
+
+Fluffy Client functions
+== Функции Fluffy Client
+
+Nothing here yet
+== Пока пусто
+
+Fresh input radius
+== Поправка свежего ввода
+
+Steady movement stays centered. Only a fresh command can create a small correction.
+== При ровном движении хитбокс в центре. Небольшая поправка появляется только на свежую команду.
+
+Centered hitbox. The limit is a safety boundary.
+== Хитбокс в центре. Предел — только страховка.
+
+Direct air response
+== Чёткий ввод в воздухе
+
+No display easing on airborne A/D. Server air acceleration and friction remain unchanged.
+== Без визуального запаздывания A/D в воздухе. Ускорение и инерция остаются серверными.
+
+A/D position preview
+== Опережение A/D
+
+A/D preview limit
+== Предел опережения
+
+Show the future horizontal position from fresh input. The tee may lead its real hitbox; no forced centering.
+== Показ будущей горизонтальной позиции по свежему вводу. Тишка может опережать хитбокс, без принудительного центрирования.
+
+Preview distance from the real hitbox. The limit is a safety boundary, not a target.
+== Допустимое расстояние до реального хитбокса. Предел ограничивает смещение, а не задаёт постоянный отступ.
+
+The tee can lead its real hitbox. Prediction is bounded.
+== Тишка может опережать хитбокс. Прогноз ограничен.
+
+Player menu
+== Меню игрока

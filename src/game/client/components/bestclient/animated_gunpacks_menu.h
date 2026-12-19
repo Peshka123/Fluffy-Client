@@ -25,6 +25,14 @@ static CButtonContainer StarButton,AvoidTab;
 CUIRect AvoidRow;
 StarRow.VSplitMid(&StarRow,&AvoidRow,6.f);
 static int PreviousSection=0;
+static CLineInputBuffered<64> AccessCode;
+static bool InvalidCode=false;
+if(Section!=5)
+{
+	if(AccessCode.IsActive())AccessCode.Deactivate();
+	if(AccessCode.GetString()[0])AccessCode.Clear();
+	InvalidCode=false;
+}
 if(Section<5)PreviousSection=Section;
 if(FlatButton(&AvoidTab,AvoidRow,"Avoid Freeze",Section>=5) && Section<5)
 {
@@ -54,6 +62,27 @@ if(Section>=5)
 	};
 	static CButtonContainer Cancel,Confirm,Main,Ad,Hook;
 	if(Section==5)
+	{
+		static CButtonContainer CheckCode;
+		LineText("Avoid Freeze • доступ по коду",18.f,Cold,36);
+		LineText("Попросить код можно у этого фурри *delmy* (Discord)",13.f,Gold,30);
+		AccessCode.SetHidden(true);
+		Card.HSplitTop(30,&Row,&Card);
+		if(Ui()->DoEditBox(&AccessCode,&Row,14.f))InvalidCode=false;
+		LineText(InvalidCode?"Неверный код. Попробуйте ещё раз.":"Введите код доступа",12.f,InvalidCode?ColorRGBA(1,.55f,.42f,1):Gold,30);
+		Card.HSplitTop(32,&Row,&Card);
+		Row.VSplitMid(&Back,&Accept,10);
+		if(FlatButton(&Cancel,Back,"Назад",false))Section=PreviousSection;
+		else if(FlatButton(&CheckCode,Accept,"Продолжить",true))
+		{
+			char aDigest[SHA256_MAXSTRSIZE];
+			sha256_str(sha256(AccessCode.GetString(),str_length(AccessCode.GetString())),aDigest,sizeof(aDigest));
+			InvalidCode=str_comp(aDigest,"265a0558021296cca1996ffef22a809dc9814531ce738751268721ce89427920")!=0;
+			AccessCode.Clear();
+			if(!InvalidCode)Section=7;
+		}
+	}
+	else if(Section==7)
 	{
 		LineText("Внимание • риск блокировки",18.f,ColorRGBA(1,.68f,.42f,1),38);
 		LineText("Мы не поддерживаем использование автоматизации",13.f,Gold,23);

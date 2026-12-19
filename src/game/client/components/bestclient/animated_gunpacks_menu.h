@@ -65,7 +65,7 @@ if(Section>=5)
 	{
 		static CButtonContainer CheckCode;
 		LineText("Avoid Freeze • доступ по коду",18.f,Cold,36);
-		LineText("Попросить код можно у этого фурри *delmy* (Discord)",13.f,Gold,30);
+		LineText("Попросить код можно у этого фурри _delmy_ (Discord)",13.f,Gold,30);
 		AccessCode.SetHidden(true);
 		Card.HSplitTop(30,&Row,&Card);
 		if(Ui()->DoEditBox(&AccessCode,&Row,14.f))InvalidCode=false;

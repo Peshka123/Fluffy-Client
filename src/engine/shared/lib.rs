@@ -18,6 +18,8 @@ mod config;
 mod frame;
 mod huffman;
 mod movement;
+#[cfg(windows)]
+mod profile_import;
 mod runtime;
 mod snapshot;
 mod varint;

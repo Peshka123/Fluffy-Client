@@ -1166,6 +1166,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   huffman.rs
   lib.rs
   movement.rs
+  profile_import.rs
   runtime.rs
   rust_version.rs
   snapshot.rs

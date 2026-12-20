@@ -1,0 +1,207 @@
+use std::{fs, io, path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
+use std::os::windows::fs::MetadataExt;
+
+const SETTINGS: &[&str] = &["settings_ddnet.cfg","settings_FluffyClient.cfg","settings_tclient.cfg",
+    "tclient_chatbinds.cfg","tclient_profiles.cfg","tclient_warlist.cfg","ui_theme.cfg","autoexec.cfg"];
+const ASSETS: &[&str] = &["assets","audio","skins","skins7","themes","mapres","menuimages","fonts",
+    "FluffyClient/animated_gunpacks","FluffyClient/configs"];
+
+fn check(path: &Path) -> io::Result<Option<fs::Metadata>> {
+    match fs::symlink_metadata(path) {
+        Ok(m) if m.file_attributes() & 0x400 != 0 => Err(io::Error::other(format!("Ссылка или точка подключения: {}", path.display()))),
+        Ok(m) => Ok(Some(m)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn collect(root: &Path, rel: &Path, list: &mut Vec<PathBuf>) -> io::Result<()> {
+    let path = root.join(rel);
+    let Some(meta) = check(&path)? else {return Ok(())};
+    if meta.is_dir() {
+        for entry in fs::read_dir(path)? {
+            collect(root, &rel.join(entry?.file_name()), list)?;
+        }
+    } else if meta.is_file() {
+        let ext = rel.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+        let config = (rel.starts_with("FluffyClient/configs") || rel.parent() == Some(Path::new("FluffyClient")))
+            && matches!(ext.as_str(),"cfg"|"json");
+        if rel.components().count() == 1 || config || matches!(ext.as_str(),
+            "png"|"webp"|"jpg"|"jpeg"|"gif"|"ogg"|"opus"|"mp3"|"wav"|"wv"|"flac"|"map"|"ttf"|"otf"|"json") {
+            list.push(rel.to_owned());
+        }
+    }
+    Ok(())
+}
+
+fn plan(src: &Path, dst: &Path) -> io::Result<(Vec<PathBuf>, usize)> {
+    let mut list = Vec::new();
+    if !check(src)?.is_some_and(|m| m.is_dir()) {return Err(io::Error::other("Папка не найдена"));}
+    check(dst)?;
+    if dst.exists() && fs::canonicalize(src)? == fs::canonicalize(dst)? {
+        return Err(io::Error::other("Выберите старую установку, а не текущую."));
+    }
+    check(&src.join("FluffyClient"))?;
+    for name in SETTINGS.iter().chain(["FluffyClient/hud_layout.cfg","FluffyClient/voice_muted.cfg"].iter()) {
+        if check(&src.join(name))?.is_some_and(|m|m.is_file()) {list.push(PathBuf::from(name));}
+    }
+    for name in ASSETS {collect(src,Path::new(name),&mut list)?;}
+    let mut replaced = 0;
+    for rel in &list {
+        let mut path = dst.to_owned();
+        for part in rel.components() {
+            path.push(part);
+            if let Some(meta) = check(&path)? {
+                if path == dst.join(rel) {
+                    if !meta.is_file() {return Err(io::Error::other(format!("Конфликт: {}",path.display())));}
+                    replaced += 1;
+                } else if !meta.is_dir() {return Err(io::Error::other(format!("Не папка: {}",path.display())));}
+            }
+        }
+    }
+    Ok((list,replaced))
+}
+
+fn transfer(src: &Path, dst: &Path, files: &[PathBuf]) -> io::Result<PathBuf> {
+    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
+    let backup = dst.with_file_name(format!("Fluffy-backup-{stamp}"));
+    fs::create_dir(&backup)?;
+    let stage = backup.join("incoming");
+    let old = backup.join("user");
+    fs::create_dir(&stage)?;
+    fs::create_dir(&old)?;
+    let mut done = Vec::<PathBuf>::new();
+    let result = (|| -> io::Result<()> {
+        for rel in files {
+            let tmp = stage.join(rel);
+            fs::create_dir_all(tmp.parent().unwrap())?;
+            fs::copy(src.join(rel), &tmp)?;
+            fs::create_dir_all(dst.join(rel).parent().unwrap())?;
+            if dst.join(rel).exists() {fs::create_dir_all(old.join(rel).parent().unwrap())?;}
+        }
+        for rel in files {
+            let target = dst.join(rel);
+            if target.exists() {fs::rename(&target,old.join(rel))?;}
+            done.push(rel.clone());
+            fs::rename(stage.join(rel),target)?;
+        }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        let mut ok = true;
+        for rel in done.iter().rev() {
+            let target = dst.join(rel);
+            if !stage.join(rel).exists() {ok &= fs::rename(&target,stage.join(rel)).is_ok();}
+            if old.join(rel).exists() {ok &= fs::rename(old.join(rel),target).is_ok();}
+        }
+        return Err(io::Error::other(format!("{e}\n{}\n{}", if ok {"Изменения отменены."} else {"Проверьте резервную копию."},backup.display())));
+    }
+    // Only the empty staging directories created above remain.
+    let _ = fs::remove_dir_all(stage);
+    Ok(backup)
+}
+
+#[repr(C)]
+struct Browse {
+    owner: usize, root: usize, name: *mut u16, title: *const u16, flags: u32,
+    callback: usize, param: isize, image: i32,
+}
+#[link(name="shell32")]
+extern "system" {
+    fn SHBrowseForFolderW(info: *mut Browse) -> *mut std::ffi::c_void;
+    fn SHGetPathFromIDListW(id: *mut std::ffi::c_void, path: *mut u16) -> i32;
+}
+#[link(name="ole32")]
+extern "system" {
+    fn CoInitializeEx(ptr: usize, flags: u32) -> i32;
+    fn CoUninitialize();
+    fn CoTaskMemFree(ptr: *mut std::ffi::c_void);
+}
+#[link(name="user32")]
+extern "system" { fn MessageBoxW(owner: usize, msg: *const u16, title: *const u16, flags: u32) -> i32; }
+fn wide(s: &str) -> Vec<u16> {s.encode_utf16().chain([0]).collect()}
+fn message(msg: &str, flags: u32) -> i32 {
+    unsafe { MessageBoxW(0,wide(msg).as_ptr(),wide("Fluffy Rust — Перенос настроек и ассетов").as_ptr(),flags) }
+}
+fn choose() -> io::Result<Option<PathBuf>> {
+    use std::os::windows::ffi::OsStringExt;
+    let title = wide("Выберите папку старого клиента или его папку user");
+    let mut name = [0u16; 260];
+    let mut path = [0u16; 260];
+    let mut info = Browse {owner:0,root:0,name:name.as_mut_ptr(),title:title.as_ptr(),flags:0x51,callback:0,param:0,image:0};
+    unsafe {
+        let hr = CoInitializeEx(0,2);
+        if hr < 0 {return Err(io::Error::other("Не удалось открыть выбор папки."));}
+        let id = SHBrowseForFolderW(&mut info);
+        let valid = !id.is_null() && SHGetPathFromIDListW(id,path.as_mut_ptr()) != 0;
+        CoTaskMemFree(id);
+        CoUninitialize();
+        if id.is_null() {return Ok(None);}
+        if !valid {return Err(io::Error::other("Выберите локальную папку с коротким путём."));}
+    }
+    let n = path.iter().position(|&x| x == 0).unwrap_or(path.len());
+    Ok(Some(std::ffi::OsString::from_wide(&path[..n]).into()))
+}
+fn run() -> io::Result<()> {
+    let exe = std::env::current_exe()?;
+    let dst = exe.with_file_name("user");
+    let Some(mut src) = choose()? else {return Ok(())};
+    if src.join("user").is_dir() {src.push("user");}
+    let (files,replaced) = plan(&src,&dst)?;
+    if files.is_empty() {return Err(io::Error::other("Настройки и ассеты не найдены."));}
+    if message(&format!("Из {}\nВ {}\n\nФайлов для переноса: {}. Совпадений с заменой: {}.\n\nЗакройте обе игры. Выбирайте только свою папку — настройки могут содержать команды и пароли. Заменяемые файлы будут сохранены рядом с клиентом.\n\nПеренести?",src.display(),dst.display(),files.len(),replaced),0x134)!=6 {return Ok(());}
+    let backup = transfer(&src,&dst,&files)?;
+    message(&format!("Перенесено файлов: {}.\nРезервная копия: {}\n\nЗапустите Fluffy client.exe.",files.len(),backup.display()),0x40);
+    Ok(())
+}
+#[no_mangle]
+pub extern "C" fn fluffy_import_profile() -> i32 {
+    match run() {Ok(())=>0,Err(e)=>{message(&e.to_string(),0x10);1}}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn fixture(name: &str) -> (PathBuf,PathBuf,PathBuf) {
+        let root = std::env::temp_dir().join(format!("fluffy-{}-{}-{}",name,std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        let src = root.join("Старый клиент/user");
+        let dst = root.join("Fluffy Rust/user");
+        for rel in ["assets/game/Лиса.png","FluffyClient/animated_gunpacks/Пак/frame_000.png","settings_ddnet.cfg","settings_FluffyClient.cfg","skins/test.png","tclient_profiles.cfg","FluffyClient/configs/Мой.cfg","FluffyClient/hud_layout.cfg","dumps/crash.log","assets/bad.exe","ddnet-server.sqlite","screenshots/test.png"] {
+            let path=src.join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path,rel.as_bytes()).unwrap();
+        }
+        fs::create_dir_all(&dst).unwrap();
+        fs::write(dst.join("settings_ddnet.cfg"),b"before").unwrap();
+        fs::write(dst.join("unrelated"),b"keep").unwrap();
+        (root,src,dst)
+    }
+    #[test]
+    fn backup_and_filter() {
+        let (root,src,dst)=fixture("profile");
+        assert!(plan(&src,&src).is_err());
+        let (files,replaced)=plan(&src,&dst).unwrap();
+        assert_eq!((files.len(),replaced),(8,1));
+        let backup=transfer(&src,&dst,&files).unwrap();
+        for rel in files {assert_eq!(fs::read(src.join(&rel)).unwrap(),fs::read(dst.join(&rel)).unwrap());}
+        assert_eq!(fs::read(backup.join("user/settings_ddnet.cfg")).unwrap(),b"before");
+        assert_eq!(fs::read(dst.join("unrelated")).unwrap(),b"keep");
+        assert!(!dst.join("assets/bad.exe").exists());
+        assert!(!dst.join("ddnet-server.sqlite").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn locked_destination_restores_prior_files() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (root,src,dst)=fixture("rollback");
+        let locked=dst.join("settings_FluffyClient.cfg");
+        fs::write(&locked,b"locked").unwrap();
+        let (files,_)=plan(&src,&dst).unwrap();
+        let lock=fs::OpenOptions::new().read(true).share_mode(0).open(locked).unwrap();
+        assert!(transfer(&src,&dst,&files).is_err());
+        drop(lock);
+        assert_eq!(fs::read(dst.join("settings_ddnet.cfg")).unwrap(),b"before");
+        assert_eq!(fs::read(dst.join("settings_FluffyClient.cfg")).unwrap(),b"locked");
+        fs::remove_dir_all(root).unwrap();
+    }
+}

@@ -5003,6 +5003,8 @@ void EmscriptenCallbackQuitForce()
 		Upstream latency
 */
 
+extern "C" int fluffy_import_profile();
+
 #if defined(CONF_PLATFORM_MACOS)
 extern "C" int TWMain(int argc, const char **argv)
 #elif defined(CONF_PLATFORM_ANDROID)
@@ -5037,6 +5039,10 @@ int main(int argc, const char **argv)
 	CWindowsComLifecycle WindowsComLifecycle(true);
 #endif
 	CCmdlineFix CmdlineFix(&argc, &argv);
+#if defined(CONF_FAMILY_WINDOWS)
+	if(argc == 2 && str_comp(argv[1], "--import-profile") == 0)
+		return fluffy_import_profile();
+#endif
 
 	std::vector<std::shared_ptr<ILogger>> vpLoggers;
 	std::shared_ptr<ILogger> pStdoutLogger = nullptr;

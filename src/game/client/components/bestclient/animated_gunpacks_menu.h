@@ -21,9 +21,11 @@ int *pInputOthers=g_Config.m_BcInputs==BC_INPUTS_CALIGO?&g_Config.m_BcCaligoOthe
 static CButtonContainer InputOthersSection;
 if(DoButton_Menu(&InputOthersSection,"Инпуты / Input Others",Section==3,&InputOthersRow))Section=3;
 CUIRect StarRow; Body.HSplitTop(24.f,&StarRow,&Body);
-static CButtonContainer StarButton,AvoidTab;
+static CButtonContainer StarButton,AvoidTab,AssistTab;
+static bool AssistPage=false;
 CUIRect AvoidRow;
-StarRow.VSplitMid(&StarRow,&AvoidRow,6.f);
+StarRow.VSplitLeft(StarRow.w*.45f,&StarRow,&AvoidRow);
+CUIRect AssistRow;AvoidRow.VSplitMid(&AvoidRow,&AssistRow,4.f);
 static int PreviousSection=0;
 static CLineInputBuffered<64> AccessCode;
 static bool InvalidCode=false;
@@ -34,9 +36,14 @@ if(Section!=5)
 	InvalidCode=false;
 }
 if(Section<5)PreviousSection=Section;
-if(FlatButton(&AvoidTab,AvoidRow,"Avoid Freeze",Section>=5) && Section<5)
+const bool OpenAssist=FlatButton(&AssistTab,AssistRow,"HookAssist",Section>=5 && AssistPage);
+const bool OpenAvoid=FlatButton(&AvoidTab,AvoidRow,"Avoid Freeze",Section>=5 && !AssistPage);
+if((OpenAssist && (Section<5 || !AssistPage)) || (OpenAvoid && (Section<5 || AssistPage)))
 {
 	Ui()->SetActiveItem(nullptr);
+	AssistPage=OpenAssist;
+	AccessCode.Clear();
+	InvalidCode=false;
 	Section=5;
 }
 if(FlatButton(&StarButton,StarRow,"Entities  /  Cursors  /  Discord",Section==4))
@@ -64,7 +71,7 @@ if(Section>=5)
 	if(Section==5)
 	{
 		static CButtonContainer CheckCode;
-		LineText("Avoid Freeze • доступ по коду",18.f,Cold,36);
+		LineText(AssistPage?"HookAssist • доступ по коду":"Avoid Freeze • доступ по коду",18.f,Cold,36);
 		LineText("Попросить код можно у этого фурри _delmy_ (Discord)",13.f,Gold,30);
 		AccessCode.SetHidden(true);
 		Card.HSplitTop(30,&Row,&Card);
@@ -87,13 +94,46 @@ if(Section>=5)
 		LineText("Внимание • риск блокировки",18.f,ColorRGBA(1,.68f,.42f,1),38);
 		LineText("Мы не поддерживаем использование автоматизации",13.f,Gold,23);
 		LineText("на серверах, где она запрещена.",13.f,Gold,23);
-		LineText("За использование Avoid Freeze вас могут забанить.",13.f,Cold,30);
+		LineText(AssistPage?"За использование HookAssist вас могут забанить.":"За использование Avoid Freeze вас могут забанить.",13.f,Cold,30);
 		LineText("Перед игрой проверьте правила сервера.",12.f,Gold,24);
 		Card.HSplitTop(14,nullptr,&Card);
 		Card.HSplitTop(32,&Row,&Card);
 		Row.VSplitMid(&Back,&Accept,10);
 		if(FlatButton(&Cancel,Back,"Назад",false))Section=PreviousSection;
-		if(FlatButton(&Confirm,Accept,"Понимаю риск • войти",true))Section=6;
+		if(FlatButton(&Confirm,Accept,"Понимаю риск • войти",true))Section=AssistPage?8:6;
+	}
+	else if(Section==8)
+	{
+		static CButtonContainer AssistSwitch,AutoSwitch;
+		Card.HSplitTop(28,&Row,&Card);
+		ToggleOption(&AssistSwitch,Row,"HookAssist",g_Config.m_FcHookAssist);
+		auto DistanceSlider=[&](const char *pName,int &Value,int Max,bool Decimal){
+			CUIRect Caption,Slider;
+			Card.HSplitTop(26,&Row,&Card);
+			Row.VSplitLeft(Row.w*.52f,&Caption,&Slider);
+			char aValue[96];
+			if(Decimal)str_format(aValue,sizeof(aValue),"%s  %.1f px",pName,Value/10.f);
+			else str_format(aValue,sizeof(aValue),"%s  %d",pName,Value);
+			Label(Caption,aValue,13.f,Cold);
+			static CButtonContainer Minus[3],Plus[3];
+			const int Index=Decimal?2:(Max==64?0:1);
+			CUIRect Less,More;
+			Slider.VSplitLeft(22.f,&Less,&Slider);
+			Slider.VSplitRight(22.f,&Slider,&More);
+			Less.Margin(2.f,&Less);More.Margin(2.f,&More);
+			if(FlatButton(&Minus[Index],Less,"-",false))Value=std::max(0,Value-1);
+			if(FlatButton(&Plus[Index],More,"+",false))Value=std::min(Max,Value+1);
+			Slider.HMargin(5.f,&Slider);
+			Value=round_to_int(Ui()->DoScrollbarH(&Value,&Slider,float(Value)/Max)*Max);
+		};
+		DistanceSlider("Pixels to Distance (px)",g_Config.m_FcHookPixels,64,false);
+		DistanceSlider("Prediction Ticks",g_Config.m_FcHookTicks,60,false);
+		Card.HSplitTop(28,&Row,&Card);
+		ToggleOption(&AutoSwitch,Row,"AutoHook",g_Config.m_FcAutoHook);
+		DistanceSlider("AutoHookPixel",g_Config.m_FcAutoHookPixel,640,true);
+		LineText("HookAssist имеет приоритет над Avoid Freeze. A/D остаются ручными.",11.f,Gold,23);
+		Card.HSplitTop(26,&Row,&Card);
+		if(FlatButton(&Cancel,Row,"Назад",false))Section=PreviousSection;
 	}
 	else
 	{

@@ -8,7 +8,7 @@ namespace FluffyAvoid
 struct CRescue
 {
 	int Owner=-1, Slot=-1, Tick=-1;
-	bool Released=false;
+	bool Released=false, AssistMode=false;
 	int Steer=0, Manual=0;
 	bool Override=false, Dirty=true;
 	CNetObj_PlayerInput Last{};
@@ -24,15 +24,18 @@ static void Reset()
 	Probe.reset();
 }
 
+static bool Enabled() { return g_Config.m_FcHookAssist || g_Config.m_FcAvoidFreeze; }
+static bool CanSteer() { return !g_Config.m_FcHookAssist && g_Config.m_FcAvoidAd; }
+static bool AutoEnabled() { return g_Config.m_FcHookAssist ? g_Config.m_FcAutoHook : g_Config.m_FcRescueHook; }
 static bool Blocked(CGameClient *G, int Slot)
 {
-	return g_Config.m_FcAvoidFreeze && Rescue.Released && Rescue.Slot==Slot &&
+	return Enabled() && Rescue.Released && Rescue.Slot==Slot &&
 		Rescue.Owner==G->m_Snap.m_LocalClientId;
 }
 
 static void PredictDirection(CGameClient *G, int Slot, CNetObj_PlayerInput &Input)
 {
-	if(g_Config.m_FcAvoidFreeze && g_Config.m_FcAvoidAd && Rescue.Override &&
+	if(Enabled() && CanSteer() && Rescue.Override &&
 		Rescue.Slot==Slot && Rescue.Owner==G->m_Snap.m_LocalClientId &&
 		Rescue.Manual==Input.m_Direction && Rescue.Tick==G->m_RegularPredictedWorld.GameTick())
 		Input.m_Direction=Rescue.Steer;
@@ -63,7 +66,18 @@ static bool UnsafeEnd(CCollision *Collision,vec2 Pos)
 
 // Never commit the probe or feed its events back into the live prediction.
 enum class EForecast { CLEAR, HAZARD, UNKNOWN };
-static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,int Steps,int ReleaseAfter=-1,int *pImpact=nullptr,int BrakeAfter=-1,vec2 *pAnchor=nullptr,bool RequireTerrain=false)
+// Measure to the tile actually crossed, not the opposite wall of a narrow gap.
+struct CFreezeTarget
+{
+	vec2 Center{};
+	float Closest=1e9f;
+	float Gap(vec2 P) const
+	{
+		return length(vec2(std::max(0.f,absolute(P.x-Center.x)-16.f),
+			std::max(0.f,absolute(P.y-Center.y)-16.f)));
+	}
+};
+static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,int Steps,int ReleaseAfter=-1,int *pImpact=nullptr,int BrakeAfter=-1,vec2 *pAnchor=nullptr,bool RequireTerrain=false,CFreezeTarget *pTarget=nullptr)
 {
 	if(!Probe)Probe=std::make_unique<CGameWorld>();
 	Probe->CopyWorldClean(&Source);
@@ -92,6 +106,7 @@ static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,in
 			*pAnchor=Chr->Core()->m_HookPos;
 			pAnchor=nullptr;
 		}
+		if(pTarget)pTarget->Closest=std::min(pTarget->Closest,pTarget->Gap(Chr->Core()->m_Pos));
 		if(Frozen(Chr) || UnsafeEnd(Source.Collision(),Chr->Core()->m_Pos))
 		{
 			if(pImpact)*pImpact=I+1;
@@ -104,7 +119,7 @@ static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,in
 static void MirrorCatch(CGameClient *G,int Slot,CNetObj_PlayerInput &Input)
 {
 	const auto &S=Rescue;
-	if(!S.Catch || !g_Config.m_FcAvoidFreeze || !g_Config.m_FcRescueHook ||
+	if(!S.Catch || !Enabled() || !AutoEnabled() ||
 		Slot!=S.Slot || S.Owner!=G->m_Snap.m_LocalClientId || Input.m_Hook || (Input.m_Fire&1))return;
 	Input.m_Hook=1;
 	// Only the launch packet needs a different aim. Never move the physical cursor.
@@ -162,7 +177,7 @@ static void TryCatch(CGameClient *G,CGameWorld &World,const CCharacterCore *Core
 				}
 			}
 			if(PulseTicks && Pulse.m_TargetX==0)break;
-			if(!g_Config.m_FcAvoidAd || !Out.m_Direction)continue;
+			if(!CanSteer() || !Out.m_Direction)continue;
 			Candidate.m_Direction=0;
 			if(Forecast(World,S.Owner,Candidate,48,-1,nullptr,-1,nullptr,true)!=EForecast::CLEAR)continue;
 		}
@@ -194,10 +209,46 @@ static void TryCatch(CGameClient *G,CGameWorld &World,const CCharacterCore *Core
 
 }
 
+static void Assist(CGameClient *G,CGameWorld &World,const CCharacterCore *Core,CNetObj_PlayerInput &Out,bool CanCatch)
+{
+	auto &S=Rescue;
+	if(!Out.m_Hook && !CanCatch)return;
+	const int Steps=std::max(1,g_Config.m_FcHookTicks);
+	int Impact=0;
+	if(Forecast(World,S.Owner,Out,Steps,-1,&Impact)!=EForecast::HAZARD)return;
+	auto *Hit=Probe->GetCharacterById(S.Owner);
+	if(!Hit)return;
+	auto *Map=World.Collision();
+	const int Index=Map->GetPureMapIndex(Hit->Core()->m_Pos);
+	if(Index<0 || Map->GetWidth()<=0)return;
+	auto IsFreeze=[](int Tile){return Tile==TILE_FREEZE || Tile==TILE_DFREEZE || Tile==TILE_LFREEZE;};
+	if(!IsFreeze(Map->GetTileIndex(Index)) && !IsFreeze(Map->GetFrontTileIndex(Index)))return;
+	CFreezeTarget Now;
+	Now.Center=vec2((Index%Map->GetWidth())*32+16,(Index/Map->GetWidth())*32+16);
+	const float Gap=Now.Gap(Core->m_Pos);
+	if(!Out.m_Hook)
+	{
+		if(Gap<=g_Config.m_FcAutoHookPixel*.1f && Gap>0.f)
+			TryCatch(G,World,Core,Out,Impact);
+		return;
+	}
+	// Re-evaluate on every input edge. Never cancel a hook if release
+	// leads to another hazard or if waiting yields a closer safe pass.
+	CFreezeTarget Later=Now;
+	if(Forecast(World,S.Owner,Out,Steps,0,nullptr,-1,nullptr,false,&Now)!=EForecast::CLEAR)return;
+	const auto Next=Forecast(World,S.Owner,Out,Steps,1,nullptr,-1,nullptr,false,&Later);
+	if(Next==EForecast::UNKNOWN)return;
+	const float Target=float(g_Config.m_FcHookPixels);
+	if(Next==EForecast::CLEAR && (Later.Closest>=Now.Closest ||
+		absolute(Later.Closest-Target)<=absolute(Now.Closest-Target)))return;
+	S.Released=true;
+	Out.m_Hook=0;
+}
+
 static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 {
 	const int Id=G->m_Snap.m_LocalClientId;
-	if(!g_Config.m_FcAvoidFreeze || Id<0 || !G->m_Snap.m_pLocalCharacter ||
+	if(!Enabled() || Id<0 || !G->m_Snap.m_pLocalCharacter ||
 		G->Client()->State()!=IClient::STATE_ONLINE || !(Out.m_PlayerFlags&PLAYERFLAG_PLAYING) ||
 		G->m_Snap.m_SpecInfo.m_Active || G->m_aClients[Id].m_Paused || G->IsWorldPaused() ||
 		G->m_FastPractice.Enabled() || !g_Config.m_ClPredict)
@@ -224,10 +275,10 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		return;
 	}
 	auto &S=Rescue;
-	if(S.Owner!=Id||S.Slot!=g_Config.m_ClDummy||Tick<S.Tick||Tick>S.Tick+5)
+	if(S.AssistMode!=bool(g_Config.m_FcHookAssist)||S.Owner!=Id||S.Slot!=g_Config.m_ClDummy||Tick<S.Tick||Tick>S.Tick+5)
 	{
 		const bool Suppress=Blocked(G,g_Config.m_ClDummy);
-		S={};S.Owner=Id;S.Slot=g_Config.m_ClDummy;S.Released=Suppress;
+		S={};S.AssistMode=g_Config.m_FcHookAssist;S.Owner=Id;S.Slot=g_Config.m_ClDummy;S.Released=Suppress;
 	}
 	const auto *Core=Chr->Core();
 	const bool Shooting=(Out.m_Fire&1) || Out.m_Fire!=S.Last.m_Fire;
@@ -236,7 +287,7 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 	if(S.Catch)
 	{
 		// A new manual hook needs one release tick to detach from our anchor.
-		const bool Cancel=(S.PulseEnd>=0 && Tick>=S.PulseEnd) || Manual || Shooting || !g_Config.m_FcRescueHook || Core->HookedPlayer()>=0 ||
+		const bool Cancel=(S.PulseEnd>=0 && Tick>=S.PulseEnd) || Manual || Shooting || !AutoEnabled() || Core->HookedPlayer()>=0 ||
 			Core->m_HookState==HOOK_RETRACTED || (Tick>S.LaunchTick+4 && Core->m_HookState==HOOK_IDLE);
 		const bool Recheck=Tick!=S.Tick || S.Dirty || S.Last.m_Direction!=Out.m_Direction || S.Last.m_Jump!=Out.m_Jump;
 		bool Safe=!Cancel && Recheck && Core->m_HookState==HOOK_GRABBED &&
@@ -251,7 +302,7 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 			if(Forecast(World,Id,Held,24)==EForecast::HAZARD)
 			{
 				Safe=Forecast(World,Id,Out,36)==EForecast::CLEAR;
-				if(!Safe && g_Config.m_FcAvoidAd)
+				if(!Safe && CanSteer())
 				{
 					const int Brake=Core->m_Vel.x>0.f?-1:1;
 					for(int Mode:{1,0})
@@ -277,7 +328,7 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		S.Tick=Tick;
 		S.Last=Out;
 		S.Dirty=false;
-		if(S.Override && g_Config.m_FcAvoidAd && S.Manual==Out.m_Direction)Out.m_Direction=S.Steer;
+		if(S.Override && CanSteer() && S.Manual==Out.m_Direction)Out.m_Direction=S.Steer;
 		if(Cancel || Safe)
 		{
 			S.Catch=false;
@@ -304,10 +355,15 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 	const int Previous=S.Steer;
 	S.Steer=0;
 	S.Manual=Out.m_Direction;
-	const bool CanCatch=g_Config.m_FcRescueHook && !Manual && !Shooting && Tick>S.ManualTick &&
+	const bool CanCatch=AutoEnabled() && !Manual && !Shooting && Tick>S.ManualTick &&
 		Core->m_HookState==HOOK_IDLE && Core->m_Vel.y>1.f && !Chr->IsGrounded();
+	if(g_Config.m_FcHookAssist)
+	{
+		Assist(G,World,Core,Out,CanCatch);
+		return;
+	}
 	const bool Hook=Out.m_Hook!=0;
-	const bool Ad=g_Config.m_FcAvoidAd && !Out.m_Hook;
+	const bool Ad=CanSteer() && !Out.m_Hook;
 	if(!Hook && !Ad && !CanCatch)return;
 	// Standing still on safe ground should cost no extra simulation.
 	if(!Hook && !Out.m_Direction && !Out.m_Jump && Core->m_Vel.x==0.f &&
@@ -338,7 +394,7 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		}
 	}
 	if(Impact>BrakeWindow && !CanCatch)return;
-	if(!g_Config.m_FcAvoidAd)
+	if(!CanSteer())
 	{
 		if(CanCatch && Impact<=18)TryCatch(G,World,Core,Out,Impact);
 		return;

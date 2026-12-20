@@ -178,7 +178,7 @@ void CControls::ConKeyInputState(IConsole::IResult *pResult, void *pUserData)
 	// bestclient
 	int *pVariable = pState->m_apVariables[g_Config.m_ClDummy];
 	const int Value = pResult->GetInteger(0);
-	if(g_Config.m_FcAvoidFreeze && Value!=*pVariable && FluffyAvoid::Rescue.Slot==g_Config.m_ClDummy)
+	if(FluffyAvoid::Enabled() && Value!=*pVariable && FluffyAvoid::Rescue.Slot==g_Config.m_ClDummy)
 	{
 		FluffyAvoid::Rescue.Dirty=true;
 		FluffyAvoid::Rescue.Override=false;
@@ -523,7 +523,7 @@ int CControls::SnapInput(int *pData)
 	const auto &Raw=m_aInputData[Slot];
 	CNetObj_PlayerInput Assisted;
 	const CNetObj_PlayerInput *pOutgoing=&Raw;
-	if(g_Config.m_FcAvoidFreeze)
+	if(FluffyAvoid::Enabled())
 	{
 		Assisted=Raw;
 		const bool WasCatching=FluffyAvoid::Rescue.Catch;

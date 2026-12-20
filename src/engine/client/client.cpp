@@ -5420,6 +5420,11 @@ int main(int argc, const char **argv)
 		pConsole->ExecuteFile(AUTOEXEC_FILE, IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 
+	// Old profiles saved these switches. Require a fresh opt-in each session,
+	// while preserving the user's distances and prediction settings.
+	for(const char *pDisable : {"fc_avoid_freeze 0", "fc_avoid_ad 0", "fc_rescue_hook 0", "fc_hook_assist 0", "fc_auto_hook 0"})
+		pConsole->ExecuteLine(pDisable, IConsole::CLIENT_ID_UNSPECIFIED);
+
 	if(g_Config.m_ClConfigVersion < 1)
 	{
 		if(g_Config.m_ClAntiPing == 0)

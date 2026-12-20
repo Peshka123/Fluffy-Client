@@ -3465,6 +3465,7 @@ void CClient::Run()
 	bool LastShiftSP = false; // bestclient
 
 	int64_t NextUpdateTime = time_get();
+	bool HexVsyncOverride = false;
 	int64_t NextRenderTime = time_get();
 
 	while(true)
@@ -3595,11 +3596,25 @@ void CClient::Run()
 
 			bool IsRenderActive = (g_Config.m_GfxBackgroundRender || m_pGraphics->WindowOpen());
 
-			bool AsyncRenderOld = g_Config.m_GfxAsyncRenderOld;
+			bool HexActive = g_Config.m_FcHexxedxx && State() == IClient::STATE_ONLINE &&
+				!m_EditorActive && m_pGraphics->WindowActive();
+#if defined(CONF_VIDEORECORDER)
+			HexActive = HexActive && !IVideo::Current();
+#endif
+			// Skip a busy renderer without delaying input and network events.
+			bool AsyncRenderOld = HexActive || g_Config.m_GfxAsyncRenderOld;
+			const bool OverrideVsync = HexActive && g_Config.m_GfxVsync;
+			if(OverrideVsync != HexVsyncOverride)
+			{
+				const int SavedVsync = g_Config.m_GfxVsync;
+				m_pGraphics->SetVSync(!OverrideVsync && SavedVsync);
+				g_Config.m_GfxVsync = SavedVsync;
+				HexVsyncOverride = OverrideVsync;
+			}
 
 			// Update at cl_refresh_rate, or at cl_refresh_rate_inactive while the window is inactive.
 			Inactive = g_Config.m_ClRefreshRateInactive && !m_pGraphics->WindowActive();
-			const int RefreshRate = Inactive ? g_Config.m_ClRefreshRateInactive : g_Config.m_ClRefreshRate;
+			const int RefreshRate = Inactive ? g_Config.m_ClRefreshRateInactive : (HexActive ? 0 : g_Config.m_ClRefreshRate);
 			bool UpdateDue = true;
 			if(RefreshRate)
 			{
@@ -3612,7 +3627,7 @@ void CClient::Run()
 			}
 
 			// Render on the updates, unless gfx_refresh_rate is lower.
-			int GfxRefreshRate = g_Config.m_GfxRefreshRate;
+			int GfxRefreshRate = HexActive ? 0 : g_Config.m_GfxRefreshRate;
 			if(RefreshRate && GfxRefreshRate >= RefreshRate)
 				GfxRefreshRate = 0;
 

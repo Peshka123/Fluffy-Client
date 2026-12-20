@@ -385,6 +385,7 @@ MACRO_CONFIG_STR(BcClientIndicatorSharedToken, bc_client_indicator_shared_token,
 MACRO_CONFIG_STR(BcClientIndicatorSecretKey, bc_client_indicator_secret_key, 256, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Client indicator developer secret key")
 
 // Optimizer
+MACRO_CONFIG_INT(FcHexxedxx, fc_hexxedxx, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "HEXXEDXX: prioritize input and FPS during play")
 MACRO_CONFIG_INT(BcOptimizer, bc_optimizer, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable optimizer features")
 MACRO_CONFIG_INT(BcOptimizerDisableParticles, bc_optimizer_disable_particles, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Disable rendering/updating all particles")
 MACRO_CONFIG_INT(BcOptimizerDisableQuads, bc_optimizer_disable_quads, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Disable rendering map quad layers")

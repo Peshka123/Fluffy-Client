@@ -114,7 +114,7 @@ struct CState
 inline uint64_t &OrbitDrawCounter(){static uint64_t Count=0;return Count;}
 inline void DrawOrbit(IGraphics *pG,vec2 Center,float Size,float Alpha,bool Front)
 {
-    if(!g_Config.m_FcCursorOrbit)return;
+    if(!g_Config.m_FcCursorOrbit || g_Config.m_FcHexxedxx)return;
     if(Front)++OrbitDrawCounter();
     const double Phase=time_get()/(double)time_freq()*g_Config.m_FcGunpackFps/36.0*6.28318530718;
     pG->TextureClear();pG->QuadsBegin();pG->QuadsSetRotation(0);

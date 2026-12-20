@@ -210,6 +210,7 @@ static void Move(CGameClient *G,float X,float Y)
 static void Draw(CGameClient *G)
 {
 	if(G->Client()->State()!=IClient::STATE_ONLINE)return;
+	if(!State && g_Config.m_FcHexxedxx)return;
 	if(!State&&(!g_Config.m_ClOverlayEntities||(!g_Config.m_FcAutoIce&&!g_Config.m_FcStars&&!g_Config.m_FcBlockMap&&!g_Config.m_FcMeteor)))return;
 	if(Field.W==0)Field.Build(G->Collision());
 	if(Field.W<=0){if(State)Stop(G);return;}

@@ -263,7 +263,7 @@ inline void Render(IGraphics *pG,vec2 Pos,float Facing,int Id,uint64_t Identity,
     const CCollision *pCollision,vec2 Physical,vec2 Vel,bool Air,bool Frozen)
 {
     auto &M=Motion();
-    if(!g_Config.m_FcTailShape){M.Reset();return;}
+    if(!g_Config.m_FcTailShape || g_Config.m_FcHexxedxx){M.Reset();return;}
     const double Now=Seconds();
     const float Dt=std::clamp(float(Now-M.m_Last),0.f,.1f);
     const int Resets=M.m_Resets;

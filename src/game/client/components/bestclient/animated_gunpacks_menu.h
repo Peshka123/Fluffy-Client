@@ -15,11 +15,16 @@ if(DoButton_MenuTab(&GunTab,"Ганпаки и курсор",Section==0,&GTab,IG
 if(DoButton_MenuTab(&PetTab,"Взаимодействия",Section==1,&PTab,IGraphics::CORNER_ALL))Section=1;
 if(DoButton_MenuTab(&TailTab,"Хвостики",Section==2,&TTab,IGraphics::CORNER_ALL))Section=2;
 CUIRect GlobalToggleRow,CursorToggleRow,InputOthersRow;Body.HSplitTop(24.f,&GlobalToggleRow,&Body);Body.HSplitTop(2.f,nullptr,&Body);
-GlobalToggleRow.VSplitMid(&CursorToggleRow,&InputOthersRow,12.f);
-DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_FcCursorOrbit,g_Config.m_FcCursorOrbit?"Кружочек у курсора: вкл":"Кружочек у курсора: выкл",&g_Config.m_FcCursorOrbit,&CursorToggleRow,24.f);
+CUIRect HexRow;
+GlobalToggleRow.VSplitLeft(GlobalToggleRow.w*.36f,&CursorToggleRow,&GlobalToggleRow);
+GlobalToggleRow.VSplitMid(&InputOthersRow,&HexRow,5.f);
+static CButtonContainer HexSwitch;
+if(FlatButton(&HexSwitch,HexRow,g_Config.m_FcHexxedxx?"HEXXEDXX • ВКЛ":"HEXXEDXX • ВЫКЛ",g_Config.m_FcHexxedxx!=0))
+	g_Config.m_FcHexxedxx^=1;
+DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_FcCursorOrbit,g_Config.m_FcCursorOrbit?"Орбита курсора: вкл":"Орбита курсора: выкл",&g_Config.m_FcCursorOrbit,&CursorToggleRow,24.f);
 int *pInputOthers=g_Config.m_BcInputs==BC_INPUTS_CALIGO?&g_Config.m_BcCaligoOthers:&g_Config.m_BcBestInputOthers;
 static CButtonContainer InputOthersSection;
-if(DoButton_Menu(&InputOthersSection,"Инпуты / Input Others",Section==3,&InputOthersRow))Section=3;
+if(DoButton_Menu(&InputOthersSection,"Input Others",Section==3,&InputOthersRow))Section=3;
 CUIRect StarRow; Body.HSplitTop(24.f,&StarRow,&Body);
 static CButtonContainer StarButton,AvoidTab,AssistTab;
 static bool AssistPage=false;

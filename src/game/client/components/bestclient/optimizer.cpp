@@ -85,8 +85,9 @@ void COptimizer::OnGfxHighDetailToggled()
 void COptimizer::RefreshFrame()
 {
 	m_Enabled = g_Config.m_BcOptimizer != 0;
-	m_DisableParticles = m_Enabled && g_Config.m_BcOptimizerDisableParticles != 0;
-	m_DisableQuads = m_Enabled && g_Config.m_BcOptimizerDisableQuads != 0;
+	const bool Hex = g_Config.m_FcHexxedxx && Client()->State() == IClient::STATE_ONLINE && !g_Config.m_ClEditor;
+	m_DisableParticles = Hex || (m_Enabled && g_Config.m_BcOptimizerDisableParticles != 0);
+	m_DisableQuads = Hex || (m_Enabled && g_Config.m_BcOptimizerDisableQuads != 0);
 	m_FpsFog = m_Enabled && g_Config.m_BcOptimizerFpsFog != 0;
 	m_CullMapTiles = m_FpsFog && g_Config.m_BcOptimizerFpsFogCullMapTiles != 0;
 	m_Center = GameClient()->m_Camera.m_Center;

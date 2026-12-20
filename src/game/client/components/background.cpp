@@ -96,6 +96,8 @@ void CBackground::OnMapLoad()
 
 void CBackground::OnRender()
 {
+	if(g_Config.m_FcHexxedxx && Client()->State()==IClient::STATE_ONLINE && !g_Config.m_ClEditor)
+		return;
 	// bestclient
 	if(Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK)
 	{

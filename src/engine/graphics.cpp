@@ -1,31 +1,14 @@
 #include "graphics.h"
 
 // helper functions
+struct CFluffyView { float m_Width, m_Height; };
+extern "C" CFluffyView fluffy_view(float, float);
+
 void IGraphics::CalcScreenParams(float Aspect, float Zoom, float *pWidth, float *pHeight) const
 {
-	const float Amount = 1150 * 1000;
-	const float WMax = 1500;
-	const float HMax = 1050;
-
-	const float f = std::sqrt(Amount) / std::sqrt(Aspect);
-	*pWidth = f * Aspect;
-	*pHeight = f;
-
-	// limit the view
-	if(*pWidth > WMax)
-	{
-		*pWidth = WMax;
-		*pHeight = *pWidth / Aspect;
-	}
-
-	if(*pHeight > HMax)
-	{
-		*pHeight = HMax;
-		*pWidth = *pHeight * Aspect;
-	}
-
-	*pWidth *= Zoom;
-	*pHeight *= Zoom;
+	const auto View = fluffy_view(Aspect, Zoom);
+	*pWidth = View.m_Width;
+	*pHeight = View.m_Height;
 }
 
 CScreenRect IGraphics::MapScreenToWorld(float CenterX, float CenterY, float ParallaxX, float ParallaxY,

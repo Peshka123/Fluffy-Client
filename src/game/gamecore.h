@@ -293,23 +293,11 @@ struct CInputCount
 	int m_Releases;
 };
 
+extern "C" CInputCount fluffy_count_input(int Prev, int Cur, int Mask);
+
 inline CInputCount CountInput(int Prev, int Cur)
 {
-	CInputCount c = {0, 0};
-	Prev &= INPUT_STATE_MASK;
-	Cur &= INPUT_STATE_MASK;
-	int i = Prev;
-
-	while(i != Cur)
-	{
-		i = (i + 1) & INPUT_STATE_MASK;
-		if(i & 1)
-			c.m_Presses++;
-		else
-			c.m_Releases++;
-	}
-
-	return c;
+	return fluffy_count_input(Prev, Cur, INPUT_STATE_MASK);
 }
 
 #endif

@@ -80,3 +80,80 @@ pub extern "C" fn fluffy_wall_drag(x: f32, y: f32, mut hx: f32, mut hy: f32,
         Velocity { x, y }
     }
 }
+
+/// Number of transitions between two circular protocol counters.
+#[repr(C)]
+pub struct InputCount { presses: i32, releases: i32 }
+
+#[no_mangle]
+pub extern "C" fn fluffy_count_input(prev: i32, cur: i32, mask: i32) -> InputCount {
+    let count = cur.wrapping_sub(prev) & mask;
+    let presses = (count + 1 - (prev & 1)) / 2;
+    InputCount { presses, releases: count - presses }
+}
+
+/// Borrowed, immutable map data. The C++ owner keeps the array alive for one call.
+#[repr(C)]
+pub struct Grid {
+    tiles: *const u8, width: i32, height: i32, solid: u8, nohook: u8,
+}
+
+impl Grid {
+    fn blocked(&self, x: f32, y: f32) -> bool {
+        if self.tiles.is_null() || self.width <= 0 || self.height <= 0 { return false; }
+        let cell = |v: f32, size: i32| {
+            let pixel = if v > 0.0 { v + 0.5 } else { v - 0.5 };
+            ((pixel as i32) / 32).clamp(0, size - 1) as usize
+        };
+        let idx = cell(y, self.height) * self.width as usize + cell(x, self.width);
+        // SAFETY: CCollision owns width*height contiguous four-byte tiles.
+        // Coordinates above are clipped before calculating the offset.
+        let tile = unsafe { *self.tiles.add(idx * 4) };
+        tile == self.solid || tile == self.nohook
+    }
+
+    fn overlaps(&self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        self.blocked(x-w, y-h) || self.blocked(x+w, y-h) ||
+        self.blocked(x-w, y+h) || self.blocked(x+w, y+h)
+    }
+}
+
+/// Movement result. The bounce flag only sets, never clears, the caller's flag.
+#[repr(C)]
+pub struct Motion { x: f32, y: f32, vx: f32, vy: f32, grounded: i32 }
+
+/// Integrate one tick with the same substep order as DDNet, including diagonal corners.
+/// # Safety
+/// The grid must refer to a live, validated CTile array or be null.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_move_box(grid: Grid, mut x: f32, mut y: f32,
+    mut vx: f32, mut vy: f32, width: f32, height: f32, ex: f32, ey: f32) -> Motion {
+    let distance = (vx*vx + vy*vy).sqrt();
+    let mut grounded = 0;
+    if distance > 0.00001 && distance.is_finite() {
+        let steps = (distance as u32).saturating_add(1);
+        let fraction = 1.0 / steps as f32;
+        let (ex, ey) = (ex.clamp(-1.0, 1.0), ey.clamp(-1.0, 1.0));
+        let (w,h) = (width*0.5, height*0.5);
+        for _ in 0..steps {
+            let (mut nx, mut ny) = (x + vx*fraction, y + vy*fraction);
+            if nx == x && ny == y { break; }
+            if grid.overlaps(nx,ny,w,h) {
+                let vertical = grid.overlaps(x,ny,w,h);
+                let horizontal = grid.overlaps(nx,y,w,h);
+                if vertical || !horizontal {
+                    if ey > 0.0 && vy > 0.0 { grounded = 1; }
+                    ny = y;
+                    vy *= -ey;
+                }
+                if horizontal || !vertical {
+                    nx = x;
+                    vx *= -ex;
+                }
+            }
+            x = nx;
+            y = ny;
+        }
+    }
+    Motion { x, y, vx, vy, grounded }
+}

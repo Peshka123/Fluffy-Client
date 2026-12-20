@@ -16,6 +16,7 @@ extern crate ddnet_test;
 
 mod config;
 mod movement;
+mod runtime;
 mod rust_version;
 
 pub use config::*;

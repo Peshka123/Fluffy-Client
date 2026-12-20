@@ -536,79 +536,32 @@ bool CCollision::IsOnGround(vec2 Pos, float Size) const
 	return false;
 }
 
+namespace
+{
+struct CRustGrid
+{
+	const unsigned char *m_pTiles;
+	int m_Width, m_Height;
+	unsigned char m_Solid, m_NoHook;
+};
+struct CRustMotion
+{
+	float m_X, m_Y, m_Vx, m_Vy;
+	int m_Grounded;
+};
+static_assert(sizeof(CTile) == 4 && offsetof(CTile, m_Index) == 0);
+extern "C" CRustMotion fluffy_move_box(CRustGrid, float, float, float, float, float, float, float, float);
+}
+
 void CCollision::MoveBox(vec2 *pInoutPos, vec2 *pInoutVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const
 {
-	// do the move
-	vec2 Pos = *pInoutPos;
-	vec2 Vel = *pInoutVel;
-
-	float Distance = length(Vel);
-	int Max = (int)Distance;
-
-	if(Distance > 0.00001f)
-	{
-		float Fraction = 1.0f / (float)(Max + 1);
-		float ElasticityX = std::clamp(Elasticity.x, -1.0f, 1.0f);
-		float ElasticityY = std::clamp(Elasticity.y, -1.0f, 1.0f);
-
-		for(int i = 0; i <= Max; i++)
-		{
-			// Early break as optimization to stop checking for collisions for
-			// large distances after the obstacles we have already hit reduced
-			// our speed to exactly 0.
-			if(Vel == vec2(0, 0))
-			{
-				break;
-			}
-
-			vec2 NewPos = Pos + Vel * Fraction; // TODO: this row is not nice
-
-			// Fraction can be very small and thus the calculation has no effect, no
-			// reason to continue calculating.
-			if(NewPos == Pos)
-			{
-				break;
-			}
-
-			if(TestBox(vec2(NewPos.x, NewPos.y), Size))
-			{
-				int Hits = 0;
-
-				if(TestBox(vec2(Pos.x, NewPos.y), Size))
-				{
-					if(pGrounded && ElasticityY > 0 && Vel.y > 0)
-						*pGrounded = true;
-					NewPos.y = Pos.y;
-					Vel.y *= -ElasticityY;
-					Hits++;
-				}
-
-				if(TestBox(vec2(NewPos.x, Pos.y), Size))
-				{
-					NewPos.x = Pos.x;
-					Vel.x *= -ElasticityX;
-					Hits++;
-				}
-
-				// neither of the tests got a collision.
-				// this is a real _corner case_!
-				if(Hits == 0)
-				{
-					if(pGrounded && ElasticityY > 0 && Vel.y > 0)
-						*pGrounded = true;
-					NewPos.y = Pos.y;
-					Vel.y *= -ElasticityY;
-					NewPos.x = Pos.x;
-					Vel.x *= -ElasticityX;
-				}
-			}
-
-			Pos = NewPos;
-		}
-	}
-
-	*pInoutPos = Pos;
-	*pInoutVel = Vel;
+	const CRustGrid Grid{reinterpret_cast<const unsigned char *>(m_pTiles), m_Width, m_Height, TILE_SOLID, TILE_NOHOOK};
+	const auto Result = fluffy_move_box(Grid, pInoutPos->x, pInoutPos->y, pInoutVel->x, pInoutVel->y,
+		Size.x, Size.y, Elasticity.x, Elasticity.y);
+	*pInoutPos = vec2(Result.m_X, Result.m_Y);
+	*pInoutVel = vec2(Result.m_Vx, Result.m_Vy);
+	if(pGrounded && Result.m_Grounded)
+		*pGrounded = true;
 }
 
 // DDRace

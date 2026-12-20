@@ -5667,28 +5667,25 @@ int CClient::GetPredictionTick()
 	return PredictionTick;
 }
 
+struct CFluffyTick { int m_Index; float m_Intra; };
+extern "C" CFluffyTick fluffy_tick(int64_t, int64_t, float, int, int64_t, int);
+
 void CClient::GetSmoothTick(int *pSmoothTick, float *pSmoothIntraTick, float MixAmount)
 {
-	int64_t GameTime = m_aGameTime[g_Config.m_ClDummy].Get(time_get());
-	int64_t PredTime = m_PredictedTime.Get(time_get());
-	int64_t SmoothTime = std::clamp(GameTime + (int64_t)(MixAmount * (PredTime - GameTime)), GameTime, PredTime);
-
-	*pSmoothTick = (int)(SmoothTime * GameTickSpeed() / time_freq()) + 1;
-	*pSmoothIntraTick = (SmoothTime - (*pSmoothTick - 1) * time_freq() / GameTickSpeed()) / (float)(time_freq() / GameTickSpeed());
+	const int64_t GameTime = m_aGameTime[g_Config.m_ClDummy].Get(time_get());
+	const int64_t PredTime = m_PredictedTime.Get(time_get());
+	const auto Tick = fluffy_tick(GameTime, PredTime, MixAmount, GameTickSpeed(), time_freq(), -1);
+	*pSmoothTick = Tick.m_Index;
+	*pSmoothIntraTick = Tick.m_Intra;
 }
 
 void CClient::GetSmoothFreezeTick(int *pSmoothTick, float *pSmoothIntraTick, float MixAmount)
 {
-	int64_t GameTime = m_aGameTime[g_Config.m_ClDummy].Get(time_get());
-	int64_t PredTime = m_PredictedTime.Get(time_get());
-	GameTime = std::min(GameTime, PredTime);
-
-	int64_t UpperPredTime = std::clamp(PredTime - (time_freq() / 50) * g_Config.m_TcUnfreezeLagTicks, GameTime, PredTime);
-	int64_t LowestPredTime = std::clamp(PredTime, GameTime, UpperPredTime);
-	int64_t SmoothTime = std::clamp(LowestPredTime + (int64_t)(MixAmount * (PredTime - LowestPredTime)), LowestPredTime, PredTime);
-
-	*pSmoothTick = (int)(SmoothTime * 50 / time_freq()) + 1;
-	*pSmoothIntraTick = (SmoothTime - (*pSmoothTick - 1) * time_freq() / 50) / (float)(time_freq() / 50);
+	const int64_t GameTime = m_aGameTime[g_Config.m_ClDummy].Get(time_get());
+	const int64_t PredTime = m_PredictedTime.Get(time_get());
+	const auto Tick = fluffy_tick(GameTime, PredTime, MixAmount, 50, time_freq(), g_Config.m_TcUnfreezeLagTicks);
+	*pSmoothTick = Tick.m_Index;
+	*pSmoothIntraTick = Tick.m_Intra;
 }
 
 void CClient::AddWarning(const SWarning &Warning)

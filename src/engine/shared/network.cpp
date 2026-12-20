@@ -440,51 +440,36 @@ void CNetBase::SendControlMsgWithToken7(NETSOCKET Socket, NETADDR *pAddr, TOKEN 
 	CNetBase::SendControlMsg(Socket, pAddr, Ack, ControlMsg, aRequestTokenBuf, Size, Token, true);
 }
 
+struct CFluffyHeader { int m_Flags, m_Size, m_Sequence; };
+extern "C" unsigned fluffy_pack(unsigned, unsigned, unsigned, unsigned);
+extern "C" CFluffyHeader fluffy_unpack(unsigned char, unsigned char, unsigned char, unsigned, int);
+extern "C" int fluffy_ack(int, int, int);
+
 unsigned char *CNetChunkHeader::Pack(unsigned char *pData, int Split) const
 {
 	dbg_assert(m_Size >= 0 && m_Size < 1 << (Split + 6), "Invalid network chunk size: %d", m_Size);
-
-	pData[0] = ((m_Flags & 3) << 6) | ((m_Size >> Split) & 0x3f);
-	pData[1] = (m_Size & ((1 << Split) - 1));
-	if(m_Flags & NET_CHUNKFLAG_VITAL)
-	{
-		pData[1] |= (m_Sequence >> 2) & (~((1 << Split) - 1));
-		pData[2] = m_Sequence & 0xff;
-		return pData + 3;
-	}
-	return pData + 2;
+	const bool Vital = (m_Flags & NET_CHUNKFLAG_VITAL) != 0;
+	const unsigned Bytes = fluffy_pack(m_Flags, m_Size, Vital ? m_Sequence : 0, Split);
+	pData[0] = Bytes & 255;
+	pData[1] = (Bytes >> 8) & 255;
+	if(Vital)
+		pData[2] = (Bytes >> 16) & 255;
+	return pData + (Vital ? 3 : 2);
 }
 
 unsigned char *CNetChunkHeader::Unpack(unsigned char *pData, int Split)
 {
-	m_Flags = (pData[0] >> 6) & 3;
-	m_Size = ((pData[0] & 0x3f) << Split) | (pData[1] & ((1 << Split) - 1));
-	m_Sequence = -1;
-	if(m_Flags & NET_CHUNKFLAG_VITAL)
-	{
-		m_Sequence = ((pData[1] & (~((1 << Split) - 1))) << 2) | pData[2];
-		return pData + 3;
-	}
-	return pData + 2;
+	const bool Vital = ((pData[0] >> 6) & NET_CHUNKFLAG_VITAL) != 0;
+	const auto Header = fluffy_unpack(pData[0], pData[1], Vital ? pData[2] : 0, Split, NET_CHUNKFLAG_VITAL);
+	m_Flags = Header.m_Flags;
+	m_Size = Header.m_Size;
+	m_Sequence = Header.m_Sequence;
+	return pData + (Vital ? 3 : 2);
 }
 
 bool CNetBase::IsSeqInBackroom(int Seq, int Ack)
 {
-	int Bottom = (Ack - NET_MAX_SEQUENCE / 2);
-	if(Bottom < 0)
-	{
-		if(Seq <= Ack)
-			return true;
-		if(Seq >= (Bottom + NET_MAX_SEQUENCE))
-			return true;
-	}
-	else
-	{
-		if(Seq <= Ack && Seq >= Bottom)
-			return true;
-	}
-
-	return false;
+	return fluffy_ack(Seq, Ack, NET_MAX_SEQUENCE) != 0;
 }
 
 IOHANDLE CNetBase::ms_DataLogSent = nullptr;

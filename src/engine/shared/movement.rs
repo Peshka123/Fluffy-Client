@@ -168,3 +168,36 @@ pub extern "C" fn fluffy_contact(x: f32, y: f32, dx: f32, dy: f32, size: f32, di
     let impulse = weight * 0.75;
     Velocity { x: (x + dx*overlap*impulse)*0.85, y: (y + dy*overlap*impulse)*0.85 }
 }
+
+#[repr(C)]
+pub struct Bounce { x: f32, y: f32, vx: f32, vy: f32, hits: i32 }
+
+/// # Safety
+/// Grid must reference the live width by height tile array for the whole call.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_point(grid: Grid, x: f32, y: f32, vx: f32, vy: f32, elasticity: f32) -> Bounce {
+    if !grid.blocked(x + vx, y + vy) {
+        return Bounce { x: x + vx, y: y + vy, vx, vy, hits: 0 };
+    }
+    let horizontal = grid.blocked(x + vx, y);
+    let vertical = grid.blocked(x, y + vy);
+    // A diagonal-only contact reflects both components but counts no axis hits.
+    Bounce {
+        x, y,
+        vx: if horizontal || !vertical { vx * -elasticity } else { vx },
+        vy: if vertical || !horizontal { vy * -elasticity } else { vy },
+        hits: horizontal as i32 + vertical as i32,
+    }
+}
+
+/// # Safety
+/// Grid must reference the live width by height tile array for the whole call.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_probe(grid: Grid, x: f32, y: f32, w: f32, h: f32, ground: i32) -> i32 {
+    let (a, b) = (w * 0.5, h * 0.5);
+    if ground != 0 {
+        (grid.blocked(x + a, y + b + 5.0) || grid.blocked(x - a, y + b + 5.0)) as i32
+    } else {
+        grid.overlaps(x, y, a, b) as i32
+    }
+}

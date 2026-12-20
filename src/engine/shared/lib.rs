@@ -15,6 +15,7 @@
 extern crate ddnet_test;
 
 mod config;
+mod huffman;
 mod movement;
 mod runtime;
 mod snapshot;

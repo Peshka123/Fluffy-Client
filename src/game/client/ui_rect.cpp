@@ -4,147 +4,56 @@
 
 #include <engine/graphics.h>
 
-struct CFluffySplit { float m_Length, m_Offset; };
-extern "C" CFluffySplit fluffy_split(float, float, float);
+struct CFluffyPartition { CUIRect m_First, m_Second; };
+static_assert(sizeof(CUIRect) == 4 * sizeof(float));
+extern "C" CFluffyPartition fluffy_partition(CUIRect, float, int, int);
+extern "C" CUIRect fluffy_margin(CUIRect, float, float);
+extern "C" int fluffy_inside(CUIRect, float, float);
 
 IGraphics *CUIRect::ms_pGraphics = nullptr;
 
+static void SplitRect(CUIRect Rect, float Cut, bool Vertical, int Side, CUIRect *pFirst, CUIRect *pSecond)
+{
+	const auto Result = fluffy_partition(Rect, Cut, Vertical, Side);
+	if(pFirst)
+		*pFirst = Result.m_First;
+	if(pSecond)
+		*pSecond = Result.m_Second;
+}
+
 void CUIRect::HSplitMid(CUIRect *pTop, CUIRect *pBottom, float Spacing) const
 {
-	CUIRect r = *this;
-	const auto Split = fluffy_split(r.y, r.h, Spacing);
-
-	if(pTop)
-	{
-		pTop->x = r.x;
-		pTop->y = r.y;
-		pTop->w = r.w;
-		pTop->h = Split.m_Length;
-	}
-
-	if(pBottom)
-	{
-		pBottom->x = r.x;
-		pBottom->y = Split.m_Offset;
-		pBottom->w = r.w;
-		pBottom->h = Split.m_Length;
-	}
+	SplitRect(*this, Spacing, false, 0, pTop, pBottom);
 }
 
 void CUIRect::HSplitTop(float Cut, CUIRect *pTop, CUIRect *pBottom) const
 {
-	CUIRect r = *this;
-
-	if(pTop)
-	{
-		pTop->x = r.x;
-		pTop->y = r.y;
-		pTop->w = r.w;
-		pTop->h = Cut;
-	}
-
-	if(pBottom)
-	{
-		pBottom->x = r.x;
-		pBottom->y = r.y + Cut;
-		pBottom->w = r.w;
-		pBottom->h = r.h - Cut;
-	}
+	SplitRect(*this, Cut, false, -1, pTop, pBottom);
 }
 
 void CUIRect::HSplitBottom(float Cut, CUIRect *pTop, CUIRect *pBottom) const
 {
-	CUIRect r = *this;
-
-	if(pTop)
-	{
-		pTop->x = r.x;
-		pTop->y = r.y;
-		pTop->w = r.w;
-		pTop->h = r.h - Cut;
-	}
-
-	if(pBottom)
-	{
-		pBottom->x = r.x;
-		pBottom->y = r.y + r.h - Cut;
-		pBottom->w = r.w;
-		pBottom->h = Cut;
-	}
+	SplitRect(*this, Cut, false, 1, pTop, pBottom);
 }
 
 void CUIRect::VSplitMid(CUIRect *pLeft, CUIRect *pRight, float Spacing) const
 {
-	CUIRect r = *this;
-	const auto Split = fluffy_split(r.x, r.w, Spacing);
-
-	if(pLeft)
-	{
-		pLeft->x = r.x;
-		pLeft->y = r.y;
-		pLeft->w = Split.m_Length;
-		pLeft->h = r.h;
-	}
-
-	if(pRight)
-	{
-		pRight->x = Split.m_Offset;
-		pRight->y = r.y;
-		pRight->w = Split.m_Length;
-		pRight->h = r.h;
-	}
+	SplitRect(*this, Spacing, true, 0, pLeft, pRight);
 }
 
 void CUIRect::VSplitLeft(float Cut, CUIRect *pLeft, CUIRect *pRight) const
 {
-	CUIRect r = *this;
-
-	if(pLeft)
-	{
-		pLeft->x = r.x;
-		pLeft->y = r.y;
-		pLeft->w = Cut;
-		pLeft->h = r.h;
-	}
-
-	if(pRight)
-	{
-		pRight->x = r.x + Cut;
-		pRight->y = r.y;
-		pRight->w = r.w - Cut;
-		pRight->h = r.h;
-	}
+	SplitRect(*this, Cut, true, -1, pLeft, pRight);
 }
 
 void CUIRect::VSplitRight(float Cut, CUIRect *pLeft, CUIRect *pRight) const
 {
-	CUIRect r = *this;
-
-	if(pLeft)
-	{
-		pLeft->x = r.x;
-		pLeft->y = r.y;
-		pLeft->w = r.w - Cut;
-		pLeft->h = r.h;
-	}
-
-	if(pRight)
-	{
-		pRight->x = r.x + r.w - Cut;
-		pRight->y = r.y;
-		pRight->w = Cut;
-		pRight->h = r.h;
-	}
+	SplitRect(*this, Cut, true, 1, pLeft, pRight);
 }
 
 void CUIRect::Margin(vec2 Cut, CUIRect *pOtherRect) const
 {
-	CUIRect r = *this;
-
-	pOtherRect->x = r.x + Cut.x;
-	pOtherRect->y = r.y + Cut.y;
-	pOtherRect->w = r.w - 2 * Cut.x;
-	pOtherRect->h = r.h - 2 * Cut.y;
+	*pOtherRect = fluffy_margin(*this, Cut.x, Cut.y);
 }
 
 void CUIRect::Margin(float Cut, CUIRect *pOtherRect) const
@@ -164,7 +73,7 @@ void CUIRect::HMargin(float Cut, CUIRect *pOtherRect) const
 
 bool CUIRect::Inside(vec2 Point) const
 {
-	return Point.x >= x && Point.x < x + w && Point.y >= y && Point.y < y + h;
+	return fluffy_inside(*this, Point.x, Point.y) != 0;
 }
 
 void CUIRect::Draw(ColorRGBA Color, int Corners, float Rounding) const

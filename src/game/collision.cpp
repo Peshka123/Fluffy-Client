@@ -474,68 +474,6 @@ int CCollision::IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollisio
 }
 
 // TODO: OPT: rewrite this smarter!
-void CCollision::MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces) const
-{
-	if(pBounces)
-		*pBounces = 0;
-
-	vec2 Pos = *pInoutPos;
-	vec2 Vel = *pInoutVel;
-	if(CheckPoint(Pos + Vel))
-	{
-		int Affected = 0;
-		if(CheckPoint(Pos.x + Vel.x, Pos.y))
-		{
-			pInoutVel->x *= -Elasticity;
-			if(pBounces)
-				(*pBounces)++;
-			Affected++;
-		}
-
-		if(CheckPoint(Pos.x, Pos.y + Vel.y))
-		{
-			pInoutVel->y *= -Elasticity;
-			if(pBounces)
-				(*pBounces)++;
-			Affected++;
-		}
-
-		if(Affected == 0)
-		{
-			pInoutVel->x *= -Elasticity;
-			pInoutVel->y *= -Elasticity;
-		}
-	}
-	else
-	{
-		*pInoutPos = Pos + Vel;
-	}
-}
-
-bool CCollision::TestBox(vec2 Pos, vec2 Size) const
-{
-	Size *= 0.5f;
-	if(CheckPoint(Pos.x - Size.x, Pos.y - Size.y))
-		return true;
-	if(CheckPoint(Pos.x + Size.x, Pos.y - Size.y))
-		return true;
-	if(CheckPoint(Pos.x - Size.x, Pos.y + Size.y))
-		return true;
-	if(CheckPoint(Pos.x + Size.x, Pos.y + Size.y))
-		return true;
-	return false;
-}
-
-bool CCollision::IsOnGround(vec2 Pos, float Size) const
-{
-	if(CheckPoint(Pos.x + Size / 2, Pos.y + Size / 2 + 5))
-		return true;
-	if(CheckPoint(Pos.x - Size / 2, Pos.y + Size / 2 + 5))
-		return true;
-
-	return false;
-}
-
 namespace
 {
 struct CRustGrid
@@ -550,7 +488,32 @@ struct CRustMotion
 	int m_Grounded;
 };
 static_assert(sizeof(CTile) == 4 && offsetof(CTile, m_Index) == 0);
+struct CRustBounce { float m_X, m_Y, m_Vx, m_Vy; int m_Hits; };
+extern "C" CRustBounce fluffy_point(CRustGrid, float, float, float, float, float);
+extern "C" int fluffy_probe(CRustGrid, float, float, float, float, int);
 extern "C" CRustMotion fluffy_move_box(CRustGrid, float, float, float, float, float, float, float, float);
+}
+
+void CCollision::MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces) const
+{
+	const CRustGrid Grid{reinterpret_cast<const unsigned char *>(m_pTiles), m_Width, m_Height, TILE_SOLID, TILE_NOHOOK};
+	const auto Result = fluffy_point(Grid, pInoutPos->x, pInoutPos->y, pInoutVel->x, pInoutVel->y, Elasticity);
+	*pInoutPos = vec2(Result.m_X, Result.m_Y);
+	*pInoutVel = vec2(Result.m_Vx, Result.m_Vy);
+	if(pBounces)
+		*pBounces = Result.m_Hits;
+}
+
+bool CCollision::TestBox(vec2 Pos, vec2 Size) const
+{
+	const CRustGrid Grid{reinterpret_cast<const unsigned char *>(m_pTiles), m_Width, m_Height, TILE_SOLID, TILE_NOHOOK};
+	return fluffy_probe(Grid, Pos.x, Pos.y, Size.x, Size.y, 0) != 0;
+}
+
+bool CCollision::IsOnGround(vec2 Pos, float Size) const
+{
+	const CRustGrid Grid{reinterpret_cast<const unsigned char *>(m_pTiles), m_Width, m_Height, TILE_SOLID, TILE_NOHOOK};
+	return fluffy_probe(Grid, Pos.x, Pos.y, Size, Size, 1) != 0;
 }
 
 void CCollision::MoveBox(vec2 *pInoutPos, vec2 *pInoutVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const

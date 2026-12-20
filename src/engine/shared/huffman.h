@@ -5,42 +5,6 @@
 
 class CHuffman
 {
-	enum
-	{
-		HUFFMAN_EOF_SYMBOL = 256,
-
-		HUFFMAN_MAX_SYMBOLS = HUFFMAN_EOF_SYMBOL + 1,
-		HUFFMAN_MAX_NODES = HUFFMAN_MAX_SYMBOLS * 2 - 1,
-
-		HUFFMAN_LUTBITS = 10,
-		HUFFMAN_LUTSIZE = (1 << HUFFMAN_LUTBITS),
-		HUFFMAN_LUTMASK = (HUFFMAN_LUTSIZE - 1)
-	};
-
-	class CNode
-	{
-	public:
-		// symbol
-		unsigned m_Bits;
-		unsigned m_NumBits;
-
-		// don't use pointers for this. shorts are smaller so we can fit more data into the cache
-		unsigned short m_aLeaves[2];
-
-		// what the symbol represents
-		unsigned char m_Symbol;
-	};
-
-	static const unsigned ms_aFreqTable[HUFFMAN_MAX_SYMBOLS];
-
-	CNode m_aNodes[HUFFMAN_MAX_NODES];
-	CNode *m_apDecodeLut[HUFFMAN_LUTSIZE];
-	CNode *m_pStartNode;
-	int m_NumNodes;
-
-	void SetBitsRecursive(CNode *pNode, int Bits, unsigned Depth);
-	void ConstructTree(const unsigned *pFrequencies);
-
 public:
 	/*
 		Function: Init

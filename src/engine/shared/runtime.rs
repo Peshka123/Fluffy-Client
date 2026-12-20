@@ -97,3 +97,37 @@ pub unsafe extern "C" fn fluffy_rotate(base: *mut u8, stride: usize, offset: usi
         }
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Rect { x: f32, y: f32, w: f32, h: f32 }
+#[repr(C)]
+pub struct Partition { first: Rect, second: Rect }
+
+#[no_mangle]
+pub extern "C" fn fluffy_partition(rect: Rect, cut: f32, vertical: i32, side: i32) -> Partition {
+    let (origin, len) = if vertical != 0 { (rect.x, rect.w) } else { (rect.y, rect.h) };
+    let (first, offset, second) = match side {
+        -1 => (cut, origin + cut, len - cut),
+        1 => (len - cut, origin + len - cut, cut),
+        _ => {
+            let mid = fluffy_split(origin, len, cut);
+            (mid.a, mid.b, mid.a)
+        }
+    };
+    if vertical != 0 {
+        Partition { first: Rect { w: first, ..rect }, second: Rect { x: offset, w: second, ..rect } }
+    } else {
+        Partition { first: Rect { h: first, ..rect }, second: Rect { y: offset, h: second, ..rect } }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fluffy_margin(r: Rect, x: f32, y: f32) -> Rect {
+    Rect { x: r.x + x, y: r.y + y, w: r.w - 2.0*x, h: r.h - 2.0*y }
+}
+
+#[no_mangle]
+pub extern "C" fn fluffy_inside(r: Rect, x: f32, y: f32) -> i32 {
+    (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) as i32
+}

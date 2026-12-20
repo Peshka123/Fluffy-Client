@@ -114,6 +114,13 @@ extern "C" int fluffy_ack(int,int,int);
 extern "C" Tick fluffy_tick(int64_t,int64_t,float,int,int64_t,int);
 extern "C" Pair fluffy_view(float,float);
 extern "C" Pair fluffy_split(float,float,float);
+struct Rect { float x,y,w,h; };
+struct Partition { Rect first,second; };
+extern "C" Partition fluffy_partition(Rect,float,int,int);
+extern "C" Rect fluffy_margin(Rect,float,float);
+extern "C" int fluffy_inside(Rect,float,float);
+extern "C" Motion fluffy_point(Grid,float,float,float,float,float);
+extern "C" int fluffy_probe(Grid,float,float,float,float,int);
 int main(){
     std::mt19937 gen(500);
     for(int i=0;i<32*32;++i)tiles[4*i]=gen()%10;
@@ -123,6 +130,29 @@ int main(){
         if(i%5==0)v.x=0;
         if(i%7==0)v.y=0;
         bool ground=false;
+        Grid grid{tiles,32,32,1,3};
+        auto bounce=fluffy_point(grid,p.x,p.y,v.x,v.y,e.x);
+        bool hit=solid(p.x+v.x,p.y+v.y);
+        bool hx=hit&&solid(p.x+v.x,p.y),hy=hit&&solid(p.x,p.y+v.y);
+        if(bounce.grounded!=hx+hy || bounce.x!=(hit?p.x:p.x+v.x) || bounce.y!=(hit?p.y:p.y+v.y))return 9;
+        if(bounce.vx!=(hit&&(hx||!hy)?-e.x*v.x:v.x) || bounce.vy!=(hit&&(hy||!hx)?-e.x*v.y:v.y))return 10;
+        if(fluffy_probe(grid,p.x,p.y,28,28,0)!=TestBox(p,size))return 11;
+        if(fluffy_probe(grid,p.x,p.y,28,28,1)!=(solid(p.x+14,p.y+19)||solid(p.x-14,p.y+19)))return 12;
+        Rect r{p.x,p.y,100,80};
+        auto margin=fluffy_margin(r,v.x,v.y);
+        if(margin.x!=p.x+v.x || margin.y!=p.y+v.y || margin.w!=100-2*v.x || margin.h!=80-2*v.y)return 13;
+        if(!fluffy_inside(r,p.x,p.y)||fluffy_inside(r,p.x+100,p.y)||fluffy_inside(r,p.x,p.y+80))return 14;
+        for(int axis:{0,1})for(int side:{-1,0,1}){
+            float len=axis?100:80, start=axis?p.x:p.y;
+            float a=side<0?v.x:side>0?len-v.x:len/2-v.x/2;
+            float b=side>0?v.x:side<0?len-v.x:a;
+            float next=side>0?start+len-v.x:side<0?start+v.x:start+len/2+v.x/2;
+            auto pair=fluffy_partition(r,v.x,axis,side);
+            Rect first=r,second=r;
+            if(axis){first.w=a;second.x=next;second.w=b;}
+            else{first.h=a;second.y=next;second.h=b;}
+            if(std::memcmp(&first,&pair.first,sizeof r)||std::memcmp(&second,&pair.second,sizeof r))return 15;
+        }
         auto m=fluffy_move_box({tiles,32,32,1,3},p.x,p.y,v.x,v.y,size.x,size.y,e.x,e.y);
         OriginalBox(&p,&v,size,e,&ground);
         float values[]={p.x,p.y,v.x,v.y};

@@ -124,3 +124,95 @@ mod tests {
         }
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct Region {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+}
+
+#[repr(C)]
+pub struct Raster {
+    viewport: [f32; 6],
+    scissor: Region,
+}
+
+/// Clip coordinates are bottom-up in the client and top-down in Vulkan.
+/// Keep division before multiplication to preserve the original pixel rounding.
+#[no_mangle]
+pub extern "C" fn fluffy_vk_raster(width: u32, height: u32, target: Region, clip: Region, flags: u32) -> Raster {
+    let full = Region { x: 0, y: 0, w: width, h: height };
+    let scaled = flags & 1 != 0;
+    let view = if scaled { target } else { full };
+    let mut r = if flags & 2 != 0 {
+        Region { y: (height as i32).wrapping_sub(clip.y).wrapping_sub(clip.h as i32), ..clip }
+    } else { full };
+    if scaled {
+        if width == 0 || height == 0 {
+            r = Region::default();
+        } else {
+            let sx = |v: f32| v / width as f32 * view.w as f32;
+            let sy = |v: f32| v / height as f32 * view.h as f32;
+            r.x = (sx(r.x as f32) as i32).saturating_add(view.x);
+            r.y = (sy(r.y as f32) as i32).saturating_add(view.y);
+            r.w = sx(r.w as f32) as u32;
+            r.h = sy(r.h as f32) as u32;
+        }
+    }
+    r.x = r.x.max(0);
+    r.y = r.y.max(0);
+    Raster {
+        viewport: [view.x.max(0) as f32, view.y.max(0) as f32, view.w as f32, view.h as f32, 0.0, 1.0],
+        scissor: r,
+    }
+}
+
+type DrawIndexed = unsafe extern "system" fn(*mut c_void, u32, u32, u32, i32, u32);
+
+fn tile_runs(ranges: impl Iterator<Item = (u32, u32)>, mut emit: impl FnMut(u32, u32)) {
+    let (mut first, mut count) = (0u32, 0u32);
+    for (offset, len) in ranges {
+        if len == 0 { continue; }
+        // Never join across an incomplete triangle, gap or index overflow.
+        if count != 0 && count % 3 == 0 && first.checked_add(count) == Some(offset) {
+            if let Some(total) = count.checked_add(len) {
+                count = total;
+                continue;
+            }
+        }
+        if count != 0 { emit(first, count); }
+        first = offset;
+        count = len;
+    }
+    if count != 0 { emit(first, count); }
+}
+
+/// # Safety
+/// Both arrays contain n entries. Offsets encode byte positions, not memory
+/// to dereference. The caller has bound a single triangle-list tile layer.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_vk_tiles(cmd: *mut c_void, offsets: *const *const u8,
+    counts: *const u32, n: usize, draw: DrawIndexed) {
+    let ranges = (0..n).map(|i| unsafe {
+        ((offsets.add(i).read_unaligned() as usize / 4) as u32, counts.add(i).read_unaligned())
+    });
+    tile_runs(ranges, |first, count| unsafe { draw(cmd, count, 1, first, 0, 0) });
+}
+
+#[cfg(test)]
+mod tile_tests {
+    use super::*;
+    #[test]
+    fn joins_contiguous_triangles_only() {
+        let input = [(0,6),(6,6),(12,0),(12,12),(36,6),(30,6),(36,2),(38,6)];
+        let mut out = Vec::new();
+        tile_runs(input.iter().copied(), |a,b| out.push((a,b)));
+        assert_eq!(out, [(0,24),(36,6),(30,8),(38,6)]);
+        let mut overflow = Vec::new();
+        tile_runs([(0,u32::MAX),(u32::MAX,6)].iter().copied(), |a,b| overflow.push((a,b)));
+        assert_eq!(overflow.len(), 2);
+    }
+}

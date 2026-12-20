@@ -115,6 +115,14 @@ struct alignas(64) CRustVkState
 };
 static_assert(sizeof(VkViewport) == 24 && sizeof(VkRect2D) == 16);
 static_assert(offsetof(CRustVkState, m_Dynamic) == offsetof(CRustVkState, m_Pipeline) + 48);
+struct CRustRaster
+{
+	VkViewport m_View;
+	VkRect2D m_Clip;
+};
+static_assert(sizeof(CRustRaster) == 40 && offsetof(CRustRaster, m_Clip) == 24);
+extern "C" CRustRaster fluffy_vk_raster(uint32_t, uint32_t, VkRect2D, VkRect2D, uint32_t);
+extern "C" void fluffy_vk_tiles(VkCommandBuffer, char *const *, const unsigned *, size_t, PFN_vkCmdDrawIndexed);
 extern "C" uint32_t fluffy_vk_state(CRustVkState *, uintptr_t, uint64_t, const void *, const void *);
 extern "C" void fluffy_vk_indices(uint32_t *, size_t);
 extern "C" void fluffy_vk_projection(float, float, float, float, float *);
@@ -3392,80 +3400,18 @@ protected:
 		auto HasDynamicState = DynamicStateIndex == VULKAN_BACKEND_CLIP_MODE_DYNAMIC_SCISSOR_AND_VIEWPORT;
 #endif
 
-		if(HasDynamicState)
-		{
-			VkViewport Viewport;
-			if(m_HasDynamicViewport)
-			{
-				Viewport.x = (float)m_DynamicViewportOffset.x;
-				Viewport.y = (float)m_DynamicViewportOffset.y;
-				Viewport.width = (float)m_DynamicViewportSize.width;
-				Viewport.height = (float)m_DynamicViewportSize.height;
-				Viewport.minDepth = 0.0f;
-				Viewport.maxDepth = 1.0f;
-			}
-			// else check if there is a forced viewport
-			else if(m_VKSwapImgAndViewportExtent.m_HasForcedViewport)
-			{
-				Viewport.x = 0.0f;
-				Viewport.y = 0.0f;
-				Viewport.width = (float)m_VKSwapImgAndViewportExtent.m_ForcedViewport.width;
-				Viewport.height = (float)m_VKSwapImgAndViewportExtent.m_ForcedViewport.height;
-				Viewport.minDepth = 0.0f;
-				Viewport.maxDepth = 1.0f;
-			}
-			else
-			{
-				Viewport.x = 0.0f;
-				Viewport.y = 0.0f;
-				Viewport.width = (float)m_VKSwapImgAndViewportExtent.m_SwapImageViewport.width;
-				Viewport.height = (float)m_VKSwapImgAndViewportExtent.m_SwapImageViewport.height;
-				Viewport.minDepth = 0.0f;
-				Viewport.maxDepth = 1.0f;
-			}
+		ExecBuffer.m_HasDynamicState = HasDynamicState;
+		if(!HasDynamicState)
+			return;
 
-			VkRect2D Scissor;
-			// convert from OGL to vulkan clip
-
-			// the scissor always assumes the presented viewport, because the front-end keeps the calculation
-			// for the forced viewport in sync
-			auto ScissorViewport = m_VKSwapImgAndViewportExtent.GetPresentedImageViewport();
-			if(State.m_ClipEnable)
-			{
-				int32_t ScissorY = (int32_t)ScissorViewport.height - ((int32_t)State.m_ClipY + (int32_t)State.m_ClipH);
-				uint32_t ScissorH = (int32_t)State.m_ClipH;
-				Scissor.offset = {(int32_t)State.m_ClipX, ScissorY};
-				Scissor.extent = {(uint32_t)State.m_ClipW, ScissorH};
-			}
-			else
-			{
-				Scissor.offset = {0, 0};
-				Scissor.extent = {ScissorViewport.width, ScissorViewport.height};
-			}
-
-			// if there is a dynamic viewport make sure the scissor data is scaled down to that
-			if(m_HasDynamicViewport)
-			{
-				Scissor.offset.x = (int32_t)(((float)Scissor.offset.x / (float)ScissorViewport.width) * (float)m_DynamicViewportSize.width) + m_DynamicViewportOffset.x;
-				Scissor.offset.y = (int32_t)(((float)Scissor.offset.y / (float)ScissorViewport.height) * (float)m_DynamicViewportSize.height) + m_DynamicViewportOffset.y;
-				Scissor.extent.width = (uint32_t)(((float)Scissor.extent.width / (float)ScissorViewport.width) * (float)m_DynamicViewportSize.width);
-				Scissor.extent.height = (uint32_t)(((float)Scissor.extent.height / (float)ScissorViewport.height) * (float)m_DynamicViewportSize.height);
-			}
-
-			Viewport.x = std::clamp(Viewport.x, 0.0f, std::numeric_limits<decltype(Viewport.x)>::max());
-			Viewport.y = std::clamp(Viewport.y, 0.0f, std::numeric_limits<decltype(Viewport.y)>::max());
-
-			Scissor.offset.x = std::clamp(Scissor.offset.x, 0, std::numeric_limits<decltype(Scissor.offset.x)>::max());
-			Scissor.offset.y = std::clamp(Scissor.offset.y, 0, std::numeric_limits<decltype(Scissor.offset.y)>::max());
-
-			ExecBuffer.m_HasDynamicState = true;
-			ExecBuffer.m_Viewport = Viewport;
-			ExecBuffer.m_Scissor = Scissor;
-		}
-		else
-		{
-			ExecBuffer.m_HasDynamicState = false;
-		}
+		const auto Presented = m_VKSwapImgAndViewportExtent.GetPresentedImageViewport();
+		const VkRect2D Target = m_HasDynamicViewport ? VkRect2D{m_DynamicViewportOffset, m_DynamicViewportSize} : VkRect2D{};
+		const VkRect2D Clip = State.m_ClipEnable ? VkRect2D{{State.m_ClipX, State.m_ClipY},
+			{static_cast<uint32_t>(State.m_ClipW), static_cast<uint32_t>(State.m_ClipH)}} : VkRect2D{};
+		const auto Raster = fluffy_vk_raster(Presented.width, Presented.height, Target, Clip,
+			(m_HasDynamicViewport ? 1u : 0u) | (State.m_ClipEnable ? 2u : 0u));
+		ExecBuffer.m_Viewport = Raster.m_View;
+		ExecBuffer.m_Scissor = Raster.m_Clip;
 	}
 
 	void BindPipeline(size_t RenderThreadIndex, VkCommandBuffer &CommandBuffer, SRenderCommandExecuteBuffer &ExecBuffer, VkPipeline &BindingPipe, const CCommandBuffer::SState &State)
@@ -3556,14 +3502,8 @@ protected:
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, VertexPushConstantSize, &VertexPushConstants);
 		vkCmdPushConstants(CommandBuffer, PipeLayout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(SUniformTileGPosBorder) + sizeof(SUniformTileGVertColorAlign), FragPushConstantSize, &FragPushConstants);
 
-		size_t DrawCount = IndicesDrawNum;
 		vkCmdBindIndexBuffer(CommandBuffer, ExecBuffer.m_IndexBuffer, 0, VK_INDEX_TYPE_UINT32);
-		for(size_t i = 0; i < DrawCount; ++i)
-		{
-			VkDeviceSize IndexOffset = (VkDeviceSize)((ptrdiff_t)pIndicesOffsets[i] / sizeof(uint32_t));
-
-			vkCmdDrawIndexed(CommandBuffer, static_cast<uint32_t>(pDrawCount[i]), 1, IndexOffset, 0, 0);
-		}
+		fluffy_vk_tiles(CommandBuffer, pIndicesOffsets, pDrawCount, IndicesDrawNum, vkCmdDrawIndexed);
 
 		return true;
 	}

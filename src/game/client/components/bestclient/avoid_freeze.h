@@ -82,7 +82,7 @@ struct CFreezeTarget
 			std::max(0.f,absolute(P.y-Center.y)-16.f)));
 	}
 };
-static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,int Steps,int ReleaseAfter=-1,int *pImpact=nullptr,int BrakeAfter=-1,vec2 *pAnchor=nullptr,bool RequireTerrain=false,CFreezeTarget *pTarget=nullptr)
+static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,int Steps,int ReleaseAfter=-1,int *pImpact=nullptr,int BrakeAfter=-1,vec2 *pAnchor=nullptr,bool RequireTerrain=false,CFreezeTarget *pTarget=nullptr,bool Rehook=false)
 {
 	if(!Probe)Probe=std::make_unique<CGameWorld>();
 	Probe->CopyWorldClean(&Source);
@@ -94,6 +94,7 @@ static EForecast Forecast(CGameWorld &Source,int Id,CNetObj_PlayerInput Input,in
 		auto *Chr=Probe->GetCharacterById(Id);
 		if(!Chr)return EForecast::UNKNOWN;
 		if(I==ReleaseAfter)Input.m_Hook=0;
+		if(Rehook && I==1)Input.m_Hook=1;
 		if(I==BrakeAfter)Input.m_Direction=0;
 		Chr->OnDirectInput(&Input);
 		++Probe->m_GameTick;
@@ -219,30 +220,78 @@ static void TryCatch(CGameClient *G,CGameWorld &World,const CCharacterCore *Core
 static void EmergencyBrake(CGameWorld &World,const CCharacterCore *Core,CNetObj_PlayerInput &Out,int Impact)
 {
 	if(!MaxProtection())return;
-	const int Window=std::clamp(6+int(absolute(Core->m_Vel.x)),8,25);
+	const int Window=std::clamp(7+int(length(Core->m_Vel)),12,24);
 	if(Impact>Window)return;
 	auto &S=Rescue;
 	const int Brake=Core->m_Vel.x>0.f?-1:1;
-	for(int Release=0;Release<=(Out.m_Hook?1:0);++Release)
+	const int Horizon=Window+8;
+	int Best=Impact;
+	auto Choice=Out;
+	bool Launch=false;
+	// In a winding corridor all fixed directions can hit a second wall.
+	// Rank by safe time, then re-plan after one tick instead of giving up.
+	auto Consider=[&](CNetObj_PlayerInput Test,int Pulse,bool NewHook){
+		int Hit=0;
+		const auto Result=Forecast(World,S.Owner,Test,Horizon,-1,&Hit,Pulse,nullptr,NewHook);
+		if(Result==EForecast::UNKNOWN)return;
+		const int Life=Result==EForecast::CLEAR?Horizon:Hit-1;
+		if(Life<=Best)return;
+		Best=Life;
+		Choice=Test;
+		Launch=NewHook;
+	};
+	for(int Release=0;Release<=(Out.m_Hook?1:0) && Best<Horizon;++Release)
 	{
 		for(int Direction:{0,Brake,-Brake})
 		{
-			if(Direction==Out.m_Direction)continue;
+			if(Direction==Out.m_Direction && !Release)continue;
 			auto Test=Out;
 			Test.m_Direction=Direction;
 			if(Release)Test.m_Hook=0;
-			for(int Pulse:{1,4,10,Window+8})
+			for(int Pulse:{Horizon,3,7})
 			{
-				if(!Direction && Pulse!=1)break;
-				if(Forecast(World,S.Owner,Test,Window+8,-1,nullptr,Pulse)!=EForecast::CLEAR)continue;
-				S.Override=true;
-				S.Steer=Direction;
-				if(Release)S.Released=true;
-				Out=Test;
-				return;
+				Consider(Test,Pulse,false);
+				if(!Direction || Best==Horizon)break;
 			}
+			if(Best==Horizon)break;
 		}
 	}
+	// A side anchor can pull the tee away from a corner even on ascent.
+	if(Best<Impact+6 && Core->m_HookState==HOOK_IDLE && !Out.m_Hook &&
+		!(Out.m_Fire&1) && S.Tick>S.ManualTick && S.Tick>S.DetachTick)
+	{
+		for(int I:{0,1,-1,2,-2,3,-3,4,-4,5,-5,6})
+		{
+			const float Angle=I*.52359878f;
+			const vec2 Dir(sinf(Angle),-cosf(Angle));
+			vec2 Hit;
+			int Tele=0;
+			if(World.Collision()->IntersectLineTeleHook(Core->m_Pos,Core->m_Pos+Dir*float(Core->m_Tuning.m_HookLength),&Hit,nullptr,&Tele)!=TILE_SOLID || Tele)continue;
+			auto Test=Out;
+			Test.m_Hook=1;
+			Test.m_TargetX=round_to_int(Dir.x*300.f);
+			Test.m_TargetY=round_to_int(Dir.y*300.f);
+			for(int D:{Out.m_Direction,Brake,-Brake})
+			{
+				Test.m_Direction=D;
+				Consider(Test,Horizon,true);
+				if(Best==Horizon)break;
+			}
+			if(Best==Horizon)break;
+		}
+	}
+	if(Best<=Impact)return;
+	S.Override=Choice.m_Direction!=Out.m_Direction;
+	S.Steer=Choice.m_Direction;
+	if(Out.m_Hook && !Choice.m_Hook)S.Released=true;
+	if(Launch)
+	{
+		S.Catch=true;
+		S.LaunchTick=S.Tick;
+		S.PulseEnd=-1;
+		S.Aim=vec2(Choice.m_TargetX,Choice.m_TargetY);
+	}
+	Out=Choice;
 }
 
 static void Assist(CGameClient *G,CGameWorld &World,const CCharacterCore *Core,CNetObj_PlayerInput &Out,bool CanCatch)
@@ -260,6 +309,15 @@ static void Assist(CGameClient *G,CGameWorld &World,const CCharacterCore *Core,C
 	if(Index<0 || Map->GetWidth()<=0)return;
 	auto IsFreeze=[](int Tile){return Tile==TILE_FREEZE || Tile==TILE_DFREEZE || Tile==TILE_LFREEZE;};
 	if(!Max && !IsFreeze(Map->GetTileIndex(Index)) && !IsFreeze(Map->GetFrontTileIndex(Index)))return;
+	// A missed hook stays retracted until a release packet. Re-arm the
+	// rescue search instead of holding a spent hook into the next tile.
+	if(Max && Out.m_Hook && Core->m_HookState==HOOK_RETRACTED && Impact<=18 && !(Out.m_Fire&1))
+	{
+		S.Released=true;
+		Out.m_Hook=0;
+		EmergencyBrake(World,Core,Out,Impact);
+		return;
+	}
 	CFreezeTarget Now;
 	Now.Center=vec2((Index%Map->GetWidth())*32+16,(Index/Map->GetWidth())*32+16);
 	const float Gap=Now.Gap(Core->m_Pos);
@@ -341,14 +399,45 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 	if(Manual && S.DetachTick==Tick){Out.m_Hook=0;return;}
 	if(S.Catch)
 	{
+		// A manual re-hook requires an idle tick. Keep the existing rescue
+		// only while that gap is dangerous and the current anchor is safer.
+		bool TakeOver=Manual;
+		if(Manual && MaxProtection() && !Shooting && Core->HookedPlayer()<0 &&
+			(Core->m_HookState==HOOK_FLYING || Core->m_HookState==HOOK_GRABBED))
+		{
+			auto Detached=Out;
+			Detached.m_Hook=0;
+			int Deadline=0;
+			if(Forecast(World,Id,Detached,16,-1,&Deadline,-1,nullptr,false,nullptr,true)==EForecast::HAZARD)
+			{
+				auto Held=Out;
+				int Best=Deadline;
+				for(int D:{Out.m_Direction,0,-1,1})
+				{
+					Held.m_Direction=D;
+					int Hit=0;
+					const auto Result=Forecast(World,Id,Held,20,-1,&Hit);
+					if(Result==EForecast::UNKNOWN)continue;
+					const int Life=Result==EForecast::CLEAR?21:Hit;
+					if(Life<=Best)continue;
+					Best=Life;
+					TakeOver=false;
+					Out.m_Hook=0;
+					S.Override=D!=Out.m_Direction;
+					S.Manual=Out.m_Direction;
+					S.Steer=D;
+					if(Best==21)break;
+				}
+			}
+		}
 		// A new manual hook needs one release tick to detach from our anchor.
-		const bool Cancel=(S.PulseEnd>=0 && Tick>=S.PulseEnd) || Manual || Shooting || !AutoEnabled() || Core->HookedPlayer()>=0 ||
+		const bool Cancel=(S.PulseEnd>=0 && Tick>=S.PulseEnd) || TakeOver || Shooting || !AutoEnabled() || Core->HookedPlayer()>=0 ||
 			Core->m_HookState==HOOK_RETRACTED || (Tick>S.LaunchTick+4 && Core->m_HookState==HOOK_IDLE);
 		const bool Recheck=Tick!=S.Tick || S.Dirty || S.Last.m_Direction!=Out.m_Direction || S.Last.m_Jump!=Out.m_Jump;
-		bool Safe=!Cancel && Recheck && Core->m_HookState==HOOK_GRABBED &&
+		bool Safe=!Manual && !Cancel && Recheck && Core->m_HookState==HOOK_GRABBED &&
 			(Chr->IsGrounded() || (Tick%4==0 && Core->m_Vel.y>=-1.f)) &&
 			Forecast(World,Id,Out,48)==EForecast::CLEAR;
-		if(S.PulseEnd<0 && !Cancel && !Safe && Recheck && Core->m_HookState!=HOOK_IDLE)
+		if(!Manual && S.PulseEnd<0 && !Cancel && !Safe && Recheck && Core->m_HookState!=HOOK_IDLE)
 		{
 			auto Held=Out;
 			Held.m_Hook=1;

@@ -13,6 +13,13 @@
 
 #include <limits>
 
+struct CFluffyVelocity { float x, y; };
+struct CFluffyJump { int m_Flags, m_Total; float m_Speed; int m_Event; };
+extern "C" CFluffyJump fluffy_jump(int, int, int, int, int, float, float, float);
+extern "C" CFluffyVelocity fluffy_wall_drag(float, float, float, float, int, float);
+extern "C" float fluffy_move_x(float, int, float, float, float);
+extern "C" CFluffyVelocity fluffy_hook_drag(float, float, float, float, float, float, int);
+
 const char *CTuningParams::ms_apNames[] =
 	{
 #define MACRO_TUNING_PARAM(Name, ScriptName, Value, Description) #ScriptName,
@@ -223,44 +230,15 @@ void CCharacterCore::Tick(bool UseInput, bool DoDeferredTick)
 			m_Angle = (int)(TmpAngle * 256.0f);
 		}
 
-		// Special jump cases:
-		// m_Jumps == -1: A tee may only make one ground jump. Second jumped bit is always set
-		// m_Jumps == 0: A tee may not make a jump. Second jumped bit is always set
-		// m_Jumps == 1: A tee may do either a ground jump or an air jump. Second jumped bit is set after the first jump
-		// The second jumped bit can be overridden by special tiles so that the tee can nevertheless jump.
-
-		// handle jump
-		if(m_Input.m_Jump)
-		{
-			if(!(m_Jumped & 1))
-			{
-				if(Grounded && (!(m_Jumped & 2) || m_Jumps != 0))
-				{
-					m_TriggeredEvents |= COREEVENT_GROUND_JUMP;
-					m_Vel.y = -m_Tuning.m_GroundJumpImpulse;
-					if(m_Jumps > 1)
-					{
-						m_Jumped |= 1;
-					}
-					else
-					{
-						m_Jumped |= 3;
-					}
-					m_JumpedTotal = 0;
-				}
-				else if(!(m_Jumped & 2))
-				{
-					m_TriggeredEvents |= COREEVENT_AIR_JUMP;
-					m_Vel.y = -m_Tuning.m_AirJumpImpulse;
-					m_Jumped |= 3;
-					m_JumpedTotal++;
-				}
-			}
-		}
-		else
-		{
-			m_Jumped &= ~1;
-		}
+		const auto Jump = fluffy_jump(m_Jumped, m_JumpedTotal, m_Jumps, Grounded, m_Input.m_Jump,
+			m_Vel.y, m_Tuning.m_GroundJumpImpulse, m_Tuning.m_AirJumpImpulse);
+		m_Jumped = Jump.m_Flags;
+		m_JumpedTotal = Jump.m_Total;
+		m_Vel.y = Jump.m_Speed;
+		if(Jump.m_Event == 1)
+			m_TriggeredEvents |= COREEVENT_GROUND_JUMP;
+		else if(Jump.m_Event == 2)
+			m_TriggeredEvents |= COREEVENT_AIR_JUMP;
 
 		// handle hook
 		if(m_Input.m_Hook)
@@ -293,12 +271,7 @@ void CCharacterCore::Tick(bool UseInput, bool DoDeferredTick)
 	}
 
 	// add the speed modification according to players wanted direction
-	if(m_Direction < 0)
-		m_Vel.x = SaturatedAdd(-MaxSpeed, MaxSpeed, m_Vel.x, -Accel);
-	if(m_Direction > 0)
-		m_Vel.x = SaturatedAdd(-MaxSpeed, MaxSpeed, m_Vel.x, Accel);
-	if(m_Direction == 0)
-		m_Vel.x *= Friction;
+	m_Vel.x = fluffy_move_x(m_Vel.x, m_Direction, MaxSpeed, Accel, Friction);
 
 	// do hook
 	if(m_HookState == HOOK_IDLE)
@@ -428,24 +401,8 @@ void CCharacterCore::Tick(bool UseInput, bool DoDeferredTick)
 		if(m_HookedPlayer == -1 && distance(m_HookPos, m_Pos) > 46.0f)
 		{
 			vec2 HookVel = normalize(m_HookPos - m_Pos) * m_Tuning.m_HookDragAccel;
-			// the hook as more power to drag you up then down.
-			// this makes it easier to get on top of an platform
-			if(HookVel.y > 0)
-				HookVel.y *= 0.3f;
-
-			// the hook will boost it's power if the player wants to move
-			// in that direction. otherwise it will dampen everything abit
-			if((HookVel.x < 0 && m_Direction < 0) || (HookVel.x > 0 && m_Direction > 0))
-				HookVel.x *= 0.95f;
-			else
-				HookVel.x *= 0.75f;
-
-			vec2 NewVel = m_Vel + HookVel;
-
-			// check if we are under the legal limit for the hook
-			const float NewVelLength = length(NewVel);
-			if(NewVelLength < m_Tuning.m_HookDragSpeed || NewVelLength < length(m_Vel))
-				m_Vel = NewVel; // no problem. apply
+			const auto Pulled = fluffy_wall_drag(m_Vel.x, m_Vel.y, HookVel.x, HookVel.y, m_Direction, m_Tuning.m_HookDragSpeed);
+			m_Vel = vec2(Pulled.x, Pulled.y);
 		}
 
 		// release hook (max default hook time is 1.25 s)
@@ -510,15 +467,10 @@ void CCharacterCore::TickDeferred()
 						float HookAccel = m_Tuning.m_HookDragAccel * (Distance / m_Tuning.m_HookLength);
 						float DragSpeed = m_Tuning.m_HookDragSpeed;
 
-						vec2 Temp;
-						// add force to the hooked player
-						Temp.x = SaturatedAdd(-DragSpeed, DragSpeed, pCharCore->m_Vel.x, HookAccel * Dir.x * 1.5f);
-						Temp.y = SaturatedAdd(-DragSpeed, DragSpeed, pCharCore->m_Vel.y, HookAccel * Dir.y * 1.5f);
-						pCharCore->m_Vel = ClampVel(pCharCore->m_MoveRestrictions, Temp);
-						// add a little bit force to the guy who has the grip
-						Temp.x = SaturatedAdd(-DragSpeed, DragSpeed, m_Vel.x, -HookAccel * Dir.x * 0.25f);
-						Temp.y = SaturatedAdd(-DragSpeed, DragSpeed, m_Vel.y, -HookAccel * Dir.y * 0.25f);
-						m_Vel = ClampVel(m_MoveRestrictions, Temp);
+						const auto Target = fluffy_hook_drag(pCharCore->m_Vel.x, pCharCore->m_Vel.y, Dir.x, Dir.y, HookAccel, DragSpeed, 1);
+						pCharCore->m_Vel = ClampVel(pCharCore->m_MoveRestrictions, vec2(Target.x, Target.y));
+						const auto Owner = fluffy_hook_drag(m_Vel.x, m_Vel.y, Dir.x, Dir.y, HookAccel, DragSpeed, 0);
+						m_Vel = ClampVel(m_MoveRestrictions, vec2(Owner.x, Owner.y));
 					}
 				}
 			}

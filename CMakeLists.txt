@@ -1166,6 +1166,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   movement.rs
   runtime.rs
   rust_version.rs
+  varint.rs
   # tidy-alphabetical-end
 )
 

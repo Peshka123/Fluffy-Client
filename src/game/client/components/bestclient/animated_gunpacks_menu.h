@@ -143,7 +143,7 @@ if(Section>=5)
 		Card.HSplitTop(28,&Row,&Card);
 		ToggleOption(&AutoSwitch,Row,"AutoHook",g_Config.m_FcAutoHook);
 		DistanceSlider("AutoHookPixel",g_Config.m_FcAutoHookPixel,640,true);
-		LineText("HookAssist имеет приоритет над Avoid Freeze. A/D остаются ручными.",11.f,Gold,23);
+		LineText(MaxActive?"Макс. защита: ранний хук и аварийное торможение A/D.":"HookAssist имеет приоритет над Avoid Freeze. A/D остаются ручными.",11.f,Gold,23);
 		Card.HSplitTop(26,&Row,&Card);
 		if(FlatButton(&Cancel,Row,"Назад",false))Section=PreviousSection;
 	}

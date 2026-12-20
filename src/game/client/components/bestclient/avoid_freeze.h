@@ -25,7 +25,12 @@ static void Reset()
 }
 
 static bool Enabled() { return g_Config.m_FcHookAssist || g_Config.m_FcAvoidFreeze; }
-static bool CanSteer() { return !g_Config.m_FcHookAssist && g_Config.m_FcAvoidAd; }
+static bool MaxProtection()
+{
+	return g_Config.m_FcHookAssist && g_Config.m_FcAutoHook &&
+		g_Config.m_FcHookPixels==64 && g_Config.m_FcHookTicks==60 && g_Config.m_FcAutoHookPixel==640;
+}
+static bool CanSteer() { return g_Config.m_FcHookAssist ? MaxProtection() : g_Config.m_FcAvoidAd; }
 static bool AutoEnabled() { return g_Config.m_FcHookAssist ? g_Config.m_FcAutoHook : g_Config.m_FcRescueHook; }
 static bool Blocked(CGameClient *G, int Slot)
 {
@@ -209,10 +214,42 @@ static void TryCatch(CGameClient *G,CGameWorld &World,const CCharacterCore *Core
 
 }
 
+// Only commit the first tick of a verified braking path. Recompute from
+// the real world on the next tick, including any manual direction change.
+static void EmergencyBrake(CGameWorld &World,const CCharacterCore *Core,CNetObj_PlayerInput &Out,int Impact)
+{
+	if(!MaxProtection())return;
+	const int Window=std::clamp(6+int(absolute(Core->m_Vel.x)),8,25);
+	if(Impact>Window)return;
+	auto &S=Rescue;
+	const int Brake=Core->m_Vel.x>0.f?-1:1;
+	for(int Release=0;Release<=(Out.m_Hook?1:0);++Release)
+	{
+		for(int Direction:{0,Brake,-Brake})
+		{
+			if(Direction==Out.m_Direction)continue;
+			auto Test=Out;
+			Test.m_Direction=Direction;
+			if(Release)Test.m_Hook=0;
+			for(int Pulse:{1,4,10,Window+8})
+			{
+				if(!Direction && Pulse!=1)break;
+				if(Forecast(World,S.Owner,Test,Window+8,-1,nullptr,Pulse)!=EForecast::CLEAR)continue;
+				S.Override=true;
+				S.Steer=Direction;
+				if(Release)S.Released=true;
+				Out=Test;
+				return;
+			}
+		}
+	}
+}
+
 static void Assist(CGameClient *G,CGameWorld &World,const CCharacterCore *Core,CNetObj_PlayerInput &Out,bool CanCatch)
 {
 	auto &S=Rescue;
-	if(!Out.m_Hook && !CanCatch)return;
+	const bool Max=MaxProtection();
+	if(!Out.m_Hook && !CanCatch && (!Max || (!Out.m_Direction && !Out.m_Jump && length(Core->m_Vel)<.1f)))return;
 	const int Steps=std::max(1,g_Config.m_FcHookTicks);
 	int Impact=0;
 	if(Forecast(World,S.Owner,Out,Steps,-1,&Impact)!=EForecast::HAZARD)return;
@@ -222,20 +259,38 @@ static void Assist(CGameClient *G,CGameWorld &World,const CCharacterCore *Core,C
 	const int Index=Map->GetPureMapIndex(Hit->Core()->m_Pos);
 	if(Index<0 || Map->GetWidth()<=0)return;
 	auto IsFreeze=[](int Tile){return Tile==TILE_FREEZE || Tile==TILE_DFREEZE || Tile==TILE_LFREEZE;};
-	if(!IsFreeze(Map->GetTileIndex(Index)) && !IsFreeze(Map->GetFrontTileIndex(Index)))return;
+	if(!Max && !IsFreeze(Map->GetTileIndex(Index)) && !IsFreeze(Map->GetFrontTileIndex(Index)))return;
 	CFreezeTarget Now;
 	Now.Center=vec2((Index%Map->GetWidth())*32+16,(Index/Map->GetWidth())*32+16);
 	const float Gap=Now.Gap(Core->m_Pos);
 	if(!Out.m_Hook)
 	{
-		if(Gap<=g_Config.m_FcAutoHookPixel*.1f && Gap>0.f)
+		// Allow for flight time and momentum before reaching the configured radius.
+		const float FallSpeed=std::max(0.f,Core->m_Vel.y);
+		const int Lead=Max ? std::clamp(6+int(FallSpeed*.85f),7,22) :
+			std::clamp(3+int(FallSpeed*.65f),4,16);
+		const bool Emergency=Impact<=Lead && (Max || (FallSpeed>=6.f && g_Config.m_FcAutoHookPixel>0));
+		if(CanCatch && ((Gap<=g_Config.m_FcAutoHookPixel*.1f && Gap>0.f) || Emergency))
 			TryCatch(G,World,Core,Out,Impact);
+		if(!S.Catch)EmergencyBrake(World,Core,Out,Impact);
 		return;
 	}
 	// Re-evaluate on every input edge. Never cancel a hook if release
 	// leads to another hazard or if waiting yields a closer safe pass.
 	CFreezeTarget Later=Now;
-	if(Forecast(World,S.Owner,Out,Steps,0,nullptr,-1,nullptr,false,&Now)!=EForecast::CLEAR)return;
+	if(Forecast(World,S.Owner,Out,Steps,0,nullptr,-1,nullptr,false,&Now)!=EForecast::CLEAR)
+	{
+		// A later, unrelated fall must not veto an immediately life-saving release.
+		const int Short=std::min(Steps,Impact+6);
+		if(Impact<=12 && Forecast(World,S.Owner,Out,Short,0)==EForecast::CLEAR &&
+			Forecast(World,S.Owner,Out,Short,1)==EForecast::HAZARD)
+		{
+			S.Released=true;
+			Out.m_Hook=0;
+		}
+		else EmergencyBrake(World,Core,Out,Impact);
+		return;
+	}
 	const auto Next=Forecast(World,S.Owner,Out,Steps,1,nullptr,-1,nullptr,false,&Later);
 	if(Next==EForecast::UNKNOWN)return;
 	const float Target=float(g_Config.m_FcHookPixels);
@@ -257,7 +312,7 @@ static void Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		Rescue={};
 		return;
 	}
-	const bool Manual=Out.m_Hook!=0;
+	const bool Manual=Out.m_Hook!=0 && !(g_Config.m_FcHookAssist && Blocked(G,g_Config.m_ClDummy));
 	// Keep a cancelled press suppressed even across prediction gaps.
 	if(Blocked(G,g_Config.m_ClDummy) && Out.m_Hook)Out.m_Hook=0;
 	// Delmy renders extra ticks. Simulate from the regular tick so the same

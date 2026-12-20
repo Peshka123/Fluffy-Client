@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+extern "C" void fluffy_rotate(void *, std::size_t, std::size_t, std::size_t, float, float, float, float);
+
 constexpr int CMD_BUFFER_DATA_BUFFER_SIZE = 1024 * 1024 * 2;
 constexpr int CMD_BUFFER_CMD_BUFFER_SIZE = 1024 * 256;
 
@@ -875,19 +877,9 @@ class CGraphics_Threaded : public IEngineGraphics
 	template<typename TName>
 	void Rotate(const CCommandBuffer::SPoint &Center, TName *pPoints, int NumPoints)
 	{
-		float c = std::cos(m_Rotation);
-		float s = std::sin(m_Rotation);
-		float x, y;
-		int i;
-
-		TName *pVertices = pPoints;
-		for(i = 0; i < NumPoints; i++)
-		{
-			x = pVertices[i].m_Pos.x - Center.x;
-			y = pVertices[i].m_Pos.y - Center.y;
-			pVertices[i].m_Pos.x = x * c - y * s + Center.x;
-			pVertices[i].m_Pos.y = x * s + y * c + Center.y;
-		}
+		static_assert(offsetof(decltype(pPoints->m_Pos), y) == sizeof(float));
+		if(NumPoints > 0)
+			fluffy_rotate(pPoints, sizeof(TName), offsetof(TName, m_Pos), NumPoints, Center.x, Center.y, std::cos(m_Rotation), std::sin(m_Rotation));
 	}
 
 	template<typename TName>

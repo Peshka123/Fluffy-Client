@@ -18,6 +18,7 @@ struct CFluffyJump { int m_Flags, m_Total; float m_Speed; int m_Event; };
 extern "C" CFluffyJump fluffy_jump(int, int, int, int, int, float, float, float);
 extern "C" CFluffyVelocity fluffy_wall_drag(float, float, float, float, int, float);
 extern "C" float fluffy_move_x(float, int, float, float, float);
+extern "C" CFluffyVelocity fluffy_contact(float, float, float, float, float, float);
 extern "C" CFluffyVelocity fluffy_hook_drag(float, float, float, float, float, float, int);
 
 const char *CTuningParams::ms_apNames[] =
@@ -445,16 +446,8 @@ void CCharacterCore::TickDeferred()
 
 				if(CanCollide && Distance < PhysicalSize() * 1.25f)
 				{
-					float a = (PhysicalSize() * 1.45f - Distance);
-					float Velocity = 0.5f;
-
-					// make sure that we don't add excess force by checking the
-					// direction against the current velocity. if not zero.
-					if(length(m_Vel) > 0.0001f)
-						Velocity = 1 - (dot(normalize(m_Vel), Dir) + 1) / 2; // Wdouble-promotion don't fix this as this might change game physics
-
-					m_Vel += Dir * a * (Velocity * 0.75f);
-					m_Vel *= 0.85f;
+					const auto Contact = fluffy_contact(m_Vel.x, m_Vel.y, Dir.x, Dir.y, PhysicalSize(), Distance);
+					m_Vel = vec2(Contact.x, Contact.y);
 
 					m_AntiPingInterfereCallback(i, true);
 				}

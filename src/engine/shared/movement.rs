@@ -157,3 +157,14 @@ pub unsafe extern "C" fn fluffy_move_box(grid: Grid, mut x: f32, mut y: f32,
     }
     Motion { x, y, vx, vy, grounded }
 }
+#[no_mangle]
+pub extern "C" fn fluffy_contact(x: f32, y: f32, dx: f32, dy: f32, size: f32, distance: f32) -> Velocity {
+    let speed = (x*x + y*y).sqrt();
+    let weight = if speed > 0.0001 {
+        let inv = 1.0 / speed;
+        1.0 - (x*inv*dx + y*inv*dy + 1.0) / 2.0
+    } else { 0.5 };
+    let overlap = size * 1.45 - distance;
+    let impulse = weight * 0.75;
+    Velocity { x: (x + dx*overlap*impulse)*0.85, y: (y + dy*overlap*impulse)*0.85 }
+}

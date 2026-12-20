@@ -2,6 +2,10 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "network.h"
 
+struct CFluffyPacket { int m_Ack, m_Count; };
+extern "C" unsigned fluffy_packet(unsigned, unsigned, unsigned);
+extern "C" CFluffyPacket fluffy_read_packet(unsigned char, unsigned char, unsigned char);
+
 #include "config.h"
 #include "huffman.h"
 
@@ -252,9 +256,10 @@ void CNetBase::SendPacket(NETSOCKET Socket, NETADDR *pAddr, CNetPacketConstruct 
 	if(FinalSize >= 0)
 	{
 		FinalSize += HeaderSize;
-		aBuffer[0] = ((pPacket->m_Flags << 2) & 0xfc) | ((pPacket->m_Ack >> 8) & 0x3);
-		aBuffer[1] = pPacket->m_Ack & 0xff;
-		aBuffer[2] = pPacket->m_NumChunks;
+		const unsigned Header = fluffy_packet(pPacket->m_Flags, pPacket->m_Ack, pPacket->m_NumChunks);
+		aBuffer[0] = Header & 255;
+		aBuffer[1] = (Header >> 8) & 255;
+		aBuffer[2] = (Header >> 16) & 255;
 		net_udp_send(Socket, pAddr, aBuffer, FinalSize);
 
 		// log raw socket data
@@ -348,8 +353,9 @@ int CNetBase::UnpackPacket(unsigned char *pBuffer, int Size, CNetPacketConstruct
 		if(Size < DataStart)
 			return -1;
 
-		pPacket->m_Ack = ((pBuffer[0] & 0x3) << 8) | pBuffer[1];
-		pPacket->m_NumChunks = pBuffer[2];
+		const auto Header = fluffy_read_packet(pBuffer[0], pBuffer[1], pBuffer[2]);
+		pPacket->m_Ack = Header.m_Ack;
+		pPacket->m_NumChunks = Header.m_Count;
 		pPacket->m_DataSize = Size - DataStart;
 
 		if(Sixup)

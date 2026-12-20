@@ -68,3 +68,32 @@ pub extern "C" fn fluffy_view(aspect: f32, zoom: f32) -> Pair {
 pub extern "C" fn fluffy_split(origin: f32, length: f32, gap: f32) -> Pair {
     Pair { a: length * 0.5 - gap * 0.5, b: origin + length * 0.5 + gap * 0.5 }
 }
+#[no_mangle]
+pub extern "C" fn fluffy_packet(flags: u32, ack: u32, count: u32) -> u32 {
+    ((flags & 63) << 2) | ((ack >> 8) & 3) | ((ack & 255) << 8) | ((count & 255) << 16)
+}
+
+#[repr(C)]
+pub struct Packet { ack: i32, count: i32 }
+
+#[no_mangle]
+pub extern "C" fn fluffy_read_packet(a: u8, b: u8, c: u8) -> Packet {
+    Packet { ack: (i32::from(a & 3) << 8) | i32::from(b), count: i32::from(c) }
+}
+
+/// # Safety
+/// Each of count vertices must contain two writable consecutive floats at offset,
+/// separated by stride bytes, in one exclusively borrowed vertex buffer.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_rotate(base: *mut u8, stride: usize, offset: usize, count: usize,
+    cx: f32, cy: f32, c: f32, s: f32) {
+    for i in 0..count {
+        unsafe {
+            let p = base.add(i*stride + offset).cast::<f32>();
+            let x = p.read_unaligned() - cx;
+            let y = p.add(1).read_unaligned() - cy;
+            p.write_unaligned(x*c - y*s + cx);
+            p.add(1).write_unaligned(x*s + y*c + cy);
+        }
+    }
+}

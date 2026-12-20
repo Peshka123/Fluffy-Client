@@ -1171,6 +1171,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   snapshot.rs
   varint.rs
   vertices.rs
+  vulkan.rs
   # tidy-alphabetical-end
 )
 

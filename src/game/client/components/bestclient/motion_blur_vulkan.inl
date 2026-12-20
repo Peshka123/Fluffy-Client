@@ -228,6 +228,7 @@ void FrameBlendImageBarrier(VkCommandBuffer &CommandBuffer, VkImage Image, VkIma
 
 	auto &PipeLayout = GetStandardPipeLayout(false, true, BlendModeIndex, DynamicIndex);
 	auto &PipeLine = GetStandardPipe(false, true, BlendModeIndex, DynamicIndex);
+	m_vDrawState[MAIN_THREAD_INDEX] = {}; // This pass binds its own pipeline outside BindPipeline.
 	vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, PipeLine);
 	if(ExecBuffer.m_HasDynamicState)
 	{

@@ -22,6 +22,7 @@ mod runtime;
 mod snapshot;
 mod varint;
 mod vertices;
+mod vulkan;
 mod rust_version;
 
 pub use config::*;

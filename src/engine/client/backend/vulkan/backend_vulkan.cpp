@@ -107,6 +107,18 @@ static thread_local bool s_ThreadIsRenderWorker = false;
 
 using namespace std::chrono_literals;
 
+struct alignas(64) CRustVkState
+{
+	uintptr_t m_Command;
+	uint64_t m_Pipeline;
+	uint32_t m_aViewport[6], m_aScissor[4], m_Dynamic;
+};
+static_assert(sizeof(VkViewport) == 24 && sizeof(VkRect2D) == 16);
+static_assert(offsetof(CRustVkState, m_Dynamic) == offsetof(CRustVkState, m_Pipeline) + 48);
+extern "C" uint32_t fluffy_vk_state(CRustVkState *, uintptr_t, uint64_t, const void *, const void *);
+extern "C" void fluffy_vk_indices(uint32_t *, size_t);
+extern "C" void fluffy_vk_projection(float, float, float, float, float *);
+
 class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 {
 	enum class EMemoryBlockUsage
@@ -1091,7 +1103,7 @@ private:
 	SPipelineContainer m_QuadPipeline;
 	SPipelineContainer m_QuadGroupedPipeline;
 
-	std::vector<VkPipeline> m_vLastPipeline;
+	std::vector<CRustVkState> m_vDrawState;
 
 	std::vector<VkCommandPool> m_vCommandPools;
 
@@ -2308,7 +2320,7 @@ protected:
 					m_vThreadHelperHadCommands[ThreadIndex] = false;
 					std::unique_lock<std::mutex> Lock(pRenderThread->m_Mutex);
 					pRenderThread->m_Cond.wait(Lock, [&pRenderThread] { return !pRenderThread->m_IsRendering; });
-					m_vLastPipeline[ThreadIndex + 1] = VK_NULL_HANDLE;
+					m_vDrawState[ThreadIndex + 1] = {};
 				}
 			}
 		}
@@ -2586,8 +2598,8 @@ protected:
 
 		vkCmdBeginRenderPass(CommandBuffer, &RenderPassInfo, m_ThreadCount > 1 ? VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS : VK_SUBPASS_CONTENTS_INLINE);
 
-		for(auto &LastPipe : m_vLastPipeline)
-			LastPipe = VK_NULL_HANDLE;
+		for(auto &Cache : m_vDrawState)
+			Cache = {};
 
 		return true;
 	}
@@ -3274,20 +3286,7 @@ protected:
 
 	void GetStateMatrix(const CCommandBuffer::SState &State, std::array<float, (size_t)4 * 2> &Matrix)
 	{
-		Matrix = {
-			// column 1
-			2.f / (State.m_ScreenBR.x - State.m_ScreenTL.x),
-			0,
-			// column 2
-			0,
-			2.f / (State.m_ScreenBR.y - State.m_ScreenTL.y),
-			// column 3
-			0,
-			0,
-			// column 4
-			-((State.m_ScreenTL.x + State.m_ScreenBR.x) / (State.m_ScreenBR.x - State.m_ScreenTL.x)),
-			-((State.m_ScreenTL.y + State.m_ScreenBR.y) / (State.m_ScreenBR.y - State.m_ScreenTL.y)),
-		};
+		fluffy_vk_projection(State.m_ScreenTL.x, State.m_ScreenTL.y, State.m_ScreenBR.x, State.m_ScreenBR.y, Matrix.data());
 	}
 
 	[[nodiscard]] bool GetIsTextured(const CCommandBuffer::SState &State)
@@ -3471,18 +3470,18 @@ protected:
 
 	void BindPipeline(size_t RenderThreadIndex, VkCommandBuffer &CommandBuffer, SRenderCommandExecuteBuffer &ExecBuffer, VkPipeline &BindingPipe, const CCommandBuffer::SState &State)
 	{
-		if(m_vLastPipeline[RenderThreadIndex] != BindingPipe)
-		{
+		const bool Dynamic = GetDynamicModeIndexFromExecBuffer(ExecBuffer) == VULKAN_BACKEND_CLIP_MODE_DYNAMIC_SCISSOR_AND_VIEWPORT;
+		uint64_t PipelineId = 0;
+		static_assert(sizeof(BindingPipe) <= sizeof(PipelineId));
+		mem_copy(&PipelineId, &BindingPipe, sizeof(BindingPipe));
+		const uint32_t Changes = fluffy_vk_state(&m_vDrawState[RenderThreadIndex], reinterpret_cast<uintptr_t>(CommandBuffer), PipelineId,
+			Dynamic ? &ExecBuffer.m_Viewport : nullptr, Dynamic ? &ExecBuffer.m_Scissor : nullptr);
+		if(Changes & 1)
 			vkCmdBindPipeline(CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, BindingPipe);
-			m_vLastPipeline[RenderThreadIndex] = BindingPipe;
-		}
-
-		size_t DynamicStateIndex = GetDynamicModeIndexFromExecBuffer(ExecBuffer);
-		if(DynamicStateIndex == VULKAN_BACKEND_CLIP_MODE_DYNAMIC_SCISSOR_AND_VIEWPORT)
-		{
+		if(Changes & 2)
 			vkCmdSetViewport(CommandBuffer, 0, 1, &ExecBuffer.m_Viewport);
+		if(Changes & 4)
 			vkCmdSetScissor(CommandBuffer, 0, 1, &ExecBuffer.m_Scissor);
-		}
 	}
 
 	/**************************
@@ -5723,7 +5722,7 @@ public:
 
 		m_vImageLastFrameCheck.clear();
 
-		m_vLastPipeline.clear();
+		m_vDrawState.clear();
 
 		for(size_t i = 0; i < m_ThreadCount; ++i)
 		{
@@ -6435,7 +6434,7 @@ public:
 			m_vStreamedUniformBuffers[i].Init(m_SwapChainImageCount);
 		}
 
-		m_vLastPipeline.resize(m_ThreadCount, VK_NULL_HANDLE);
+		m_vDrawState.resize(m_ThreadCount);
 
 		m_vvFrameDelayedBufferCleanup.resize(m_SwapChainImageCount);
 		m_vvFrameDelayedTextureCleanup.resize(m_SwapChainImageCount);
@@ -6861,17 +6860,7 @@ public:
 		}
 
 		std::array<uint32_t, (size_t)CCommandBuffer::MAX_VERTICES / 4 * 6> aIndices;
-		int Primq = 0;
-		for(int i = 0; i < CCommandBuffer::MAX_VERTICES / 4 * 6; i += 6)
-		{
-			aIndices[i] = Primq;
-			aIndices[i + 1] = Primq + 1;
-			aIndices[i + 2] = Primq + 2;
-			aIndices[i + 3] = Primq;
-			aIndices[i + 4] = Primq + 2;
-			aIndices[i + 5] = Primq + 3;
-			Primq += 4;
-		}
+		fluffy_vk_indices(aIndices.data(), aIndices.size());
 
 		if(!PrepareFrame())
 			return false;
@@ -7325,17 +7314,7 @@ public:
 		{
 			m_vvFrameDelayedBufferCleanup[m_CurImageIndex].push_back({m_RenderIndexBuffer, m_RenderIndexBufferMemory});
 			std::vector<uint32_t> vIndices(IndicesCount);
-			uint32_t Primq = 0;
-			for(size_t i = 0; i < IndicesCount; i += 6)
-			{
-				vIndices[i] = Primq;
-				vIndices[i + 1] = Primq + 1;
-				vIndices[i + 2] = Primq + 2;
-				vIndices[i + 3] = Primq;
-				vIndices[i + 4] = Primq + 2;
-				vIndices[i + 5] = Primq + 3;
-				Primq += 4;
-			}
+			fluffy_vk_indices(vIndices.data(), vIndices.size());
 			if(!CreateIndexBuffer(vIndices.data(), vIndices.size() * sizeof(uint32_t), m_RenderIndexBuffer, m_RenderIndexBufferMemory))
 				return false;
 			m_CurRenderIndexPrimitiveCount = IndicesCount / 6;

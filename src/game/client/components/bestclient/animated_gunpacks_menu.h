@@ -104,9 +104,21 @@ if(Section>=5)
 	}
 	else if(Section==8)
 	{
-		static CButtonContainer AssistSwitch,AutoSwitch;
+		static CButtonContainer AssistSwitch,AutoSwitch,MaxProtection;
 		Card.HSplitTop(28,&Row,&Card);
-		ToggleOption(&AssistSwitch,Row,"HookAssist",g_Config.m_FcHookAssist);
+		CUIRect AssistEnable,ProtectionPreset;
+		Row.VSplitMid(&AssistEnable,&ProtectionPreset,6.f);
+		ToggleOption(&AssistSwitch,AssistEnable,"HookAssist",g_Config.m_FcHookAssist);
+		const bool MaxActive=g_Config.m_FcHookAssist && g_Config.m_FcAutoHook &&
+			g_Config.m_FcHookPixels==64 && g_Config.m_FcHookTicks==60 && g_Config.m_FcAutoHookPixel==640;
+		if(FlatButton(&MaxProtection,ProtectionPreset,MaxActive?"Макс. защита • ВКЛ":"Макс. защита",MaxActive))
+		{
+			g_Config.m_FcHookAssist=1;
+			g_Config.m_FcHookPixels=64;
+			g_Config.m_FcHookTicks=60;
+			g_Config.m_FcAutoHook=1;
+			g_Config.m_FcAutoHookPixel=640;
+		}
 		auto DistanceSlider=[&](const char *pName,int &Value,int Max,bool Decimal){
 			CUIRect Caption,Slider;
 			Card.HSplitTop(26,&Row,&Card);

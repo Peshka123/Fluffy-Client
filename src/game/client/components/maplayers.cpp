@@ -54,7 +54,9 @@ void CMapLayers::OnRender()
 		return;
 
 	// dynamic parameters for ingame rendering
-	m_Params.m_EntityOverlayVal = m_Type == RENDERTYPE_FULL_DESIGN ? 0 : g_Config.m_ClOverlayEntities;
+	const bool HexEntities = g_Config.m_FcHexxedxx && Client()->State() == IClient::STATE_ONLINE &&
+		!g_Config.m_ClEditor && m_OnlineOnly;
+	m_Params.m_EntityOverlayVal = m_Type == RENDERTYPE_FULL_DESIGN ? 0 : (HexEntities ? 100 : g_Config.m_ClOverlayEntities);
 	m_Params.m_Center = GetCurCamera()->m_Center;
 	m_Params.m_Zoom = GetCurCamera()->m_Zoom;
 	m_Params.m_RenderText = g_Config.m_ClTextEntities;

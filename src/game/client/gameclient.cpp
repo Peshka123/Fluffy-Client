@@ -605,6 +605,19 @@ void CGameClient::OnUpdate()
 		m_Binds.m_MouseOnAction = false;
 	}
 
+	// Idle integrations need no work on every uncapped input poll.
+	// Keep active voice, game controls and prediction at full frequency.
+	static int64_t s_LastServicePoll = 0;
+	const int64_t ServiceTime = time_get();
+	const bool FastLoop = g_Config.m_FcHexxedxx && Client()->State() == IClient::STATE_ONLINE &&
+		!m_Menus.IsActive() && !g_Config.m_ClEditor;
+	const bool PollServices = !FastLoop || ServiceTime - s_LastServicePoll >= time_freq() / 120;
+	if(PollServices)
+		s_LastServicePoll = ServiceTime;
+	auto SkipBackgroundPoll = [&](const CComponent *pComponent) {
+		return !PollServices && (pComponent == &m_ClientIndicator || pComponent == &m_MusicPlayer ||
+			(pComponent == &m_VoiceChat && !g_Config.m_BcVoiceChatEnable));
+	};
 	// bestclient
 	if(g_Config.m_BcProfiler || g_Config.m_Debug)
 	{
@@ -612,6 +625,7 @@ void CGameClient::OnUpdate()
 			BestClientProfilerBeginPass();
 		for(auto &pComponent : m_vpAll)
 		{
+			if(SkipBackgroundPoll(pComponent))continue;
 			const int64_t TimeStart = time_get_nanoseconds().count();
 			pComponent->OnUpdate();
 			const int64_t TimeDelta = time_get_nanoseconds().count() - TimeStart;
@@ -633,7 +647,7 @@ void CGameClient::OnUpdate()
 	else
 	{
 		for(auto &pComponent : m_vpAll)
-			pComponent->OnUpdate();
+			if(!SkipBackgroundPoll(pComponent))pComponent->OnUpdate();
 	}
 	// bestclient
 
@@ -1004,6 +1018,17 @@ void CGameClient::OnRender()
 	m_AspectRatio.BeginFrame();
 	// bestclient
 
+	const bool HexGameplay = g_Config.m_FcHexxedxx && Client()->State() == IClient::STATE_ONLINE &&
+		!g_Config.m_ClEditor && !m_Menus.IsActive();
+	auto SkipCosmetic = [&](const CComponent *p) {
+		return HexGameplay && (p == &m_Trails || p == &m_3DParticles || p == &m_FlyingNamePlates ||
+			p == &m_FgfWeather || p == &m_Lightning || p == &m_HookWind || p == &m_HookBlackHole ||
+			p == &m_HookMagic || p == &m_HookRainbow || p == &m_HookLightning || p == &m_HookTentacle ||
+			p == &m_HookFire || p == &m_HookTroll || p == &m_HookRope || p == &m_WeaponVfx ||
+			p == &m_GifBubbles || p == &m_ChatBubbles || p == &m_PhysicBalls || p == &m_CursorTrail ||
+			p == &m_Pet || p == &m_MusicPlayer || p == &m_BgDraw || p == &m_Rainbow);
+	};
+
 	// render all systems
 	// bestclient
 	if(g_Config.m_BcProfiler || g_Config.m_Debug)
@@ -1012,6 +1037,7 @@ void CGameClient::OnRender()
 			BestClientProfilerBeginPass();
 		for(auto &pComponent : m_vpAll)
 		{
+			if(SkipCosmetic(pComponent))continue;
 			const int64_t TimeStart = time_get_nanoseconds().count();
 			m_AspectRatio.PrepareComponent(pComponent);
 			pComponent->OnRender();
@@ -1038,6 +1064,7 @@ void CGameClient::OnRender()
 	{
 		for(auto &pComponent : m_vpAll)
 		{
+			if(SkipCosmetic(pComponent))continue;
 			m_AspectRatio.PrepareComponent(pComponent);
 			pComponent->OnRender();
 			if(pComponent==&m_MapLayersForeground)FluffyStars::Draw(this);

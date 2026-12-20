@@ -15,11 +15,13 @@
 extern crate ddnet_test;
 
 mod config;
+mod frame;
 mod huffman;
 mod movement;
 mod runtime;
 mod snapshot;
 mod varint;
+mod vertices;
 mod rust_version;
 
 pub use config::*;

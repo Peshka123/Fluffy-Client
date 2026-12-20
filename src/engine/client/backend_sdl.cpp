@@ -193,40 +193,36 @@ void CCommandProcessor_SDL_GL::HandleWarning()
 	}
 }
 
+extern "C" int fluffy_commands(void *, const CCommandBuffer::SCommand *, int (*)(void *, const CCommandBuffer::SCommand *, int));
+
 void CCommandProcessor_SDL_GL::RunBuffer(CCommandBuffer *pBuffer)
 {
+	static_assert(offsetof(CCommandBuffer::SCommand, m_pNext) == sizeof(void *));
+	static_assert(RUN_COMMAND_COMMAND_HANDLED == 0 && RUN_COMMAND_COMMAND_UNHANDLED == 1);
 	m_pGLBackend->StartCommands(pBuffer->m_CommandCount, pBuffer->m_RenderCallCount);
-
-	for(const CCommandBuffer::SCommand *pCommand = pBuffer->Head(); pCommand; pCommand = pCommand->m_pNext)
-	{
-		auto Res = m_pGLBackend->RunCommand(pCommand);
-		if(Res == ERunCommandReturnTypes::RUN_COMMAND_COMMAND_HANDLED)
-		{
-			continue;
-		}
-		else if(Res == ERunCommandReturnTypes::RUN_COMMAND_COMMAND_ERROR)
-		{
-			m_Error = m_pGLBackend->GetError();
-			HandleError();
-			return;
-		}
-		else if(Res == ERunCommandReturnTypes::RUN_COMMAND_COMMAND_WARNING)
-		{
-			m_Warning = m_pGLBackend->GetWarning();
-			HandleWarning();
-			return;
-		}
-
-		if(m_SDL.RunCommand(pCommand))
-			continue;
-
-		if(m_General.RunCommand(pCommand))
-			continue;
-
+	const int Result = fluffy_commands(this, pBuffer->Head(), [](void *pContext, const CCommandBuffer::SCommand *pCommand, int Stage) -> int {
+		auto *pSelf = static_cast<CCommandProcessor_SDL_GL *>(pContext);
+		if(Stage == 0)
+			return pSelf->m_pGLBackend->RunCommand(pCommand);
+		if(Stage == 1)
+			return pSelf->m_SDL.RunCommand(pCommand) ? RUN_COMMAND_COMMAND_HANDLED : RUN_COMMAND_COMMAND_UNHANDLED;
+		if(pSelf->m_General.RunCommand(pCommand))
+			return RUN_COMMAND_COMMAND_HANDLED;
 		dbg_assert_failed("Unknown graphics command %d", pCommand->m_Cmd);
+		return RUN_COMMAND_COMMAND_UNHANDLED;
+	});
+	if(Result == RUN_COMMAND_COMMAND_ERROR)
+	{
+		m_Error = m_pGLBackend->GetError();
+		HandleError();
 	}
-
-	m_pGLBackend->EndCommands();
+	else if(Result == RUN_COMMAND_COMMAND_WARNING)
+	{
+		m_Warning = m_pGLBackend->GetWarning();
+		HandleWarning();
+	}
+	else if(Result == RUN_COMMAND_COMMAND_HANDLED)
+		m_pGLBackend->EndCommands();
 }
 
 CCommandProcessor_SDL_GL::CCommandProcessor_SDL_GL(EBackendType BackendType, int GLMajor, int GLMinor, int GLPatch)

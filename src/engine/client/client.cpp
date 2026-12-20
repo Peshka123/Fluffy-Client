@@ -3314,6 +3314,17 @@ void CClient::InitInterfaces()
 	m_GhostLoader.Init();
 }
 
+namespace
+{
+struct CRustFrame
+{
+	int64_t m_Now, m_Prediction, m_Timeout;
+	int m_UpdateRate, m_RenderRate, m_Inactive, m_Visible, m_Ready, m_Recording;
+};
+enum EFramePhase { FRAME_UPDATE, FRAME_RENDER, FRAME_FINISH, FRAME_CLOCK, FRAME_WAIT, FRAME_ADVANCE };
+extern "C" void fluffy_run(void *, int64_t (*)(void *, int, CRustFrame *), int64_t, int64_t);
+}
+
 void CClient::Run()
 {
 	m_LocalStartTime = m_GlobalStartTime = time_get();
@@ -3464,99 +3475,95 @@ void CClient::Run()
 	bool LastP = false; // bestclient
 	bool LastShiftSP = false; // bestclient
 
-	int64_t NextUpdateTime = time_get();
 	bool HexVsyncOverride = false;
-	int64_t NextRenderTime = time_get();
-
-	while(true)
-	{
-		set_new_tick();
-
-		// handle pending connects
-		if(m_aCmdConnect[0])
+	static_assert(time_freq() == 1000000000);
+	auto Dispatch = [&](int Phase, CRustFrame &Frame) -> int64_t {
+		switch(Phase)
 		{
-			str_copy(g_Config.m_UiServerAddress, m_aCmdConnect);
-			Connect(m_aCmdConnect);
-			m_aCmdConnect[0] = 0;
-		}
-
-		// handle pending demo play
-		if(m_aCmdPlayDemo[0])
+		case FRAME_UPDATE:
 		{
-			const char *pError = DemoPlayer_Play(m_aCmdPlayDemo, IStorage::TYPE_ALL_OR_ABSOLUTE);
-			if(pError)
-				log_error("demo_player", "playing passed demo file '%s' failed: %s", m_aCmdPlayDemo, pError);
-			m_aCmdPlayDemo[0] = 0;
-		}
+			set_new_tick();
 
-		// handle pending map edits
-		if(m_aCmdEditMap[0])
-		{
-			int Result = m_pEditor->HandleMapDrop(m_aCmdEditMap, IStorage::TYPE_ALL_OR_ABSOLUTE);
-			if(Result)
-				g_Config.m_ClEditor = true;
-			else
-				log_error("editor", "editing passed map file '%s' failed", m_aCmdEditMap);
-			m_aCmdEditMap[0] = 0;
-		}
+			// handle pending connects
+			if(m_aCmdConnect[0])
+			{
+				str_copy(g_Config.m_UiServerAddress, m_aCmdConnect);
+				Connect(m_aCmdConnect);
+				m_aCmdConnect[0] = 0;
+			}
 
-		// update input
-		if(Input()->Update())
-		{
-			if(State() == IClient::STATE_QUITTING)
-				break;
-			else
-				SetState(IClient::STATE_QUITTING); // SDL_QUIT
-		}
+			// handle pending demo play
+			if(m_aCmdPlayDemo[0])
+			{
+				const char *pError = DemoPlayer_Play(m_aCmdPlayDemo, IStorage::TYPE_ALL_OR_ABSOLUTE);
+				if(pError)
+					log_error("demo_player", "playing passed demo file '%s' failed: %s", m_aCmdPlayDemo, pError);
+				m_aCmdPlayDemo[0] = 0;
+			}
 
-		char aFile[IO_MAX_PATH_LENGTH];
-		if(Input()->GetDropFile(aFile, sizeof(aFile)))
-		{
-			if(str_startswith(aFile, CONNECTLINK_NO_SLASH))
-				HandleConnectLink(aFile);
-			else if(str_endswith(aFile, ".demo"))
-				HandleDemoPath(aFile);
-			else if(str_endswith(aFile, ".map"))
-				HandleMapPath(aFile);
-		}
+			// handle pending map edits
+			if(m_aCmdEditMap[0])
+			{
+				int Result = m_pEditor->HandleMapDrop(m_aCmdEditMap, IStorage::TYPE_ALL_OR_ABSOLUTE);
+				if(Result)
+					g_Config.m_ClEditor = true;
+				else
+					log_error("editor", "editing passed map file '%s' failed", m_aCmdEditMap);
+				m_aCmdEditMap[0] = 0;
+			}
+
+			// update input
+			if(Input()->Update())
+			{
+				if(State() == IClient::STATE_QUITTING)
+					return 0;
+				else
+					SetState(IClient::STATE_QUITTING); // SDL_QUIT
+			}
+
+			char aFile[IO_MAX_PATH_LENGTH];
+			if(Input()->GetDropFile(aFile, sizeof(aFile)))
+			{
+				if(str_startswith(aFile, CONNECTLINK_NO_SLASH))
+					HandleConnectLink(aFile);
+				else if(str_endswith(aFile, ".demo"))
+					HandleDemoPath(aFile);
+				else if(str_endswith(aFile, ".map"))
+					HandleMapPath(aFile);
+			}
 
 #if defined(CONF_AUTOUPDATE)
-		Updater()->Update();
+			Updater()->Update();
 #endif
 
-		// update sound
-		Sound()->Update();
+			// update sound
+			Sound()->Update();
 
-		if(CtrlShiftKey(KEY_D, LastD))
-			g_Config.m_Debug ^= 1;
+			if(CtrlShiftKey(KEY_D, LastD))
+				g_Config.m_Debug ^= 1;
 
-		if(CtrlShiftKey(KEY_G, LastG))
-			g_Config.m_DbgGraphs ^= 1;
+			if(CtrlShiftKey(KEY_G, LastG))
+				g_Config.m_DbgGraphs ^= 1;
 
-		// bestclient
-		if(CtrlShiftKey(KEY_P, LastP))
-		{
-			g_Config.m_BcProfiler ^= 1;
-			BestClientProfilerReset();
-		}
-		const bool ShiftSP = Input()->ShiftIsPressed() && !Input()->ModifierIsPressed() && Input()->KeyIsPressed(KEY_S) && Input()->KeyIsPressed(KEY_P);
-		if(ShiftSP && !LastShiftSP)
-			BestClientProfilerDump(Storage());
-		LastShiftSP = ShiftSP;
-		// bestclient
+			// bestclient
+			if(CtrlShiftKey(KEY_P, LastP))
+			{
+				g_Config.m_BcProfiler ^= 1;
+				BestClientProfilerReset();
+			}
+			const bool ShiftSP = Input()->ShiftIsPressed() && !Input()->ModifierIsPressed() && Input()->KeyIsPressed(KEY_S) && Input()->KeyIsPressed(KEY_P);
+			if(ShiftSP && !LastShiftSP)
+				BestClientProfilerDump(Storage());
+			LastShiftSP = ShiftSP;
+			// bestclient
 
-		if(CtrlShiftKey(KEY_E, LastE))
-		{
-			if(g_Config.m_ClEditor)
-				m_pEditor->OnClose();
-			g_Config.m_ClEditor = g_Config.m_ClEditor ^ 1;
-		}
+			if(CtrlShiftKey(KEY_E, LastE))
+			{
+				if(g_Config.m_ClEditor)
+					m_pEditor->OnClose();
+				g_Config.m_ClEditor = g_Config.m_ClEditor ^ 1;
+			}
 
-		bool Inactive = false;
-		int64_t WakeTime = std::numeric_limits<int64_t>::max();
-
-		// render
-		{
 			if(g_Config.m_ClEditor)
 			{
 				if(!m_EditorActive)
@@ -3612,141 +3619,109 @@ void CClient::Run()
 				HexVsyncOverride = OverrideVsync;
 			}
 
-			// Update at cl_refresh_rate, or at cl_refresh_rate_inactive while the window is inactive.
-			Inactive = g_Config.m_ClRefreshRateInactive && !m_pGraphics->WindowActive();
-			const int RefreshRate = Inactive ? g_Config.m_ClRefreshRateInactive : (HexActive ? 0 : g_Config.m_ClRefreshRate);
-			bool UpdateDue = true;
-			if(RefreshRate)
-			{
-				UpdateDue = Now >= NextUpdateTime;
-				if(UpdateDue)
-				{
-					// Stay on the grid so that late wakeups do not lower the rate, unless a whole interval was missed.
-					NextUpdateTime = std::max(NextUpdateTime + time_freq() / RefreshRate, Now);
-				}
-			}
-
-			// Render on the updates, unless gfx_refresh_rate is lower.
-			int GfxRefreshRate = HexActive ? 0 : g_Config.m_GfxRefreshRate;
-			if(RefreshRate && GfxRefreshRate >= RefreshRate)
-				GfxRefreshRate = 0;
-
+			Frame.m_Now = Now;
+			Frame.m_Inactive = g_Config.m_ClRefreshRateInactive && !m_pGraphics->WindowActive();
+			Frame.m_UpdateRate = Frame.m_Inactive ? g_Config.m_ClRefreshRateInactive : (HexActive ? 0 : g_Config.m_ClRefreshRate);
+			Frame.m_RenderRate = HexActive ? 0 : g_Config.m_GfxRefreshRate;
+			Frame.m_Visible = IsRenderActive;
 #if defined(CONF_VIDEORECORDER)
-			// keep rendering synced
-			if(IVideo::Current())
-			{
-				AsyncRenderOld = false;
-				GfxRefreshRate = 0;
-			}
+			Frame.m_Recording = IVideo::Current() != nullptr;
 #endif
-
-			const bool RenderDue = GfxRefreshRate ? Now >= NextRenderTime : UpdateDue;
-			if(IsRenderActive &&
-				(!AsyncRenderOld || m_pGraphics->IsIdle()) &&
-				RenderDue)
-			{
-				// update frametime
-				m_RenderFrameTime = (Now - m_LastRenderTime) / (float)time_freq();
-				m_FpsGraph.Add(1.0f / m_RenderFrameTime);
-
-				if(m_BenchmarkFile)
-				{
-					char aBuf[64];
-					str_format(aBuf, sizeof(aBuf), "Frametime %d us\n", (int)(m_RenderFrameTime * 1000000));
-					io_write(m_BenchmarkFile, aBuf, str_length(aBuf));
-					if(time_get() > m_BenchmarkStopTime)
-					{
-						io_close(m_BenchmarkFile);
-						m_BenchmarkFile = nullptr;
-						Quit();
-					}
-				}
-
-				m_FrameTimeAverage = m_FrameTimeAverage * 0.9f + m_RenderFrameTime * 0.1f;
-
-				if(GfxRefreshRate)
-					NextRenderTime = std::max(NextRenderTime + time_freq() / GfxRefreshRate, Now);
-				m_LastRenderTime = Now;
-
-				// bestclient
-				int64_t TimeRender0 = (g_Config.m_Debug || g_Config.m_BcProfiler) ? time_get_nanoseconds().count() : 0;
-				Render();
-				int64_t TimeRender1 = (g_Config.m_Debug || g_Config.m_BcProfiler) ? time_get_nanoseconds().count() : 0;
-				m_pGraphics->Swap();
-				if(g_Config.m_Debug || g_Config.m_BcProfiler)
-				{
-					int64_t TimeRender2 = time_get_nanoseconds().count();
-					if(g_Config.m_BcProfiler)
-						BestClientProfilerSetFrameStages(TimeRender1 - TimeRender0, TimeRender2 - TimeRender1);
-					if(g_Config.m_Debug)
-					{
-						m_AccRenderNs += (TimeRender1 - TimeRender0);
-						m_AccSwapNs += (TimeRender2 - TimeRender1);
-						m_ClientPerfFrames++;
-						if(m_ClientPerfFrames >= 120)
-						{
-							double AvgUpUs = (m_AccUpdateNs / 1000.0) / m_ClientPerfFrames;
-							double AvgRnUs = (m_AccRenderNs / 1000.0) / m_ClientPerfFrames;
-							double AvgSwUs = (m_AccSwapNs / 1000.0) / m_ClientPerfFrames;
-							double AvgTotUs = AvgUpUs + AvgRnUs + AvgSwUs;
-							log_info("perf", "[FRAME] avg: Update=%6.1f us | Render=%6.1f us | Swap=%6.1f us | Total=%6.1f us (%.1f FPS)",
-								AvgUpUs, AvgRnUs, AvgSwUs, AvgTotUs, AvgTotUs > 0 ? (1000000.0 / AvgTotUs) : 0.0);
-							m_AccUpdateNs = 0;
-							m_AccRenderNs = 0;
-							m_AccSwapNs = 0;
-							m_ClientPerfFrames = 0;
-						}
-					}
-				}
-				// bestclient
-			}
-
-			// Wake up for the next update or frame, whichever comes first. While playing, also wake up for
-			// the next prediction tick to send its input without delay, unless the window is inactive or
-			// the loop is not rate limited at all.
-			if(RefreshRate)
-			{
-				WakeTime = NextUpdateTime;
-				if(IsRenderActive && GfxRefreshRate && NextRenderTime > Now)
-					WakeTime = std::min(WakeTime, NextRenderTime);
-				if(State() == IClient::STATE_ONLINE && m_aPredTick[g_Config.m_ClDummy] > 0 && !Inactive)
-					WakeTime = std::min(WakeTime, Now + (m_aPredTick[g_Config.m_ClDummy] * time_freq() / GameTickSpeed() - m_PredictedTime.Get(Now)));
-			}
+			Frame.m_Ready = IsRenderActive && (Frame.m_Recording || !AsyncRenderOld || m_pGraphics->IsIdle());
+			return 1;
 		}
-
-		AutoScreenshot_Cleanup();
-		AutoStatScreenshot_Cleanup();
-		AutoCSV_Cleanup();
-
-		m_Fifo.Update();
-
-		if(State() == IClient::STATE_QUITTING || State() == IClient::STATE_RESTARTING)
-			break;
-
-		// beNice
-		if(WakeTime != std::numeric_limits<int64_t>::max())
+		case FRAME_RENDER:
 		{
-			const std::chrono::nanoseconds Deadline(WakeTime);
-			std::chrono::nanoseconds WaitTime = Deadline - time_get_nanoseconds();
-			if(Inactive)
+			const int64_t Now = Frame.m_Now;
+			// update frametime
+			m_RenderFrameTime = (Now - m_LastRenderTime) / (float)time_freq();
+			m_FpsGraph.Add(1.0f / m_RenderFrameTime);
+
+			if(m_BenchmarkFile)
 			{
-				// Without focus, save power by not waking up for packets.
-				std::this_thread::sleep_for(WaitTime);
-			}
-			else
-			{
-				// Packets end the wait early. The wait can overshoot by a fraction of its duration, so approach the deadline in halving steps.
-				while(WaitTime > 0ns && net_socket_read_wait(m_aNetClient[CONN_MAIN].m_Socket, WaitTime > 1000us ? WaitTime / 2 : 0ns) == 0)
+				char aBuf[64];
+				str_format(aBuf, sizeof(aBuf), "Frametime %d us\n", (int)(m_RenderFrameTime * 1000000));
+				io_write(m_BenchmarkFile, aBuf, str_length(aBuf));
+				if(time_get() > m_BenchmarkStopTime)
 				{
-					WaitTime = Deadline - time_get_nanoseconds();
+					io_close(m_BenchmarkFile);
+					m_BenchmarkFile = nullptr;
+					Quit();
 				}
 			}
-		}
 
-		// update local and global time
-		m_LocalTime = (time_get() - m_LocalStartTime) / (float)time_freq();
-		m_GlobalTime = (time_get() - m_GlobalStartTime) / (float)time_freq();
-	}
+			m_FrameTimeAverage = m_FrameTimeAverage * 0.9f + m_RenderFrameTime * 0.1f;
+
+			m_LastRenderTime = Now;
+
+			// bestclient
+			int64_t TimeRender0 = (g_Config.m_Debug || g_Config.m_BcProfiler) ? time_get_nanoseconds().count() : 0;
+			Render();
+			int64_t TimeRender1 = (g_Config.m_Debug || g_Config.m_BcProfiler) ? time_get_nanoseconds().count() : 0;
+			m_pGraphics->Swap();
+			if(g_Config.m_Debug || g_Config.m_BcProfiler)
+			{
+				int64_t TimeRender2 = time_get_nanoseconds().count();
+				if(g_Config.m_BcProfiler)
+					BestClientProfilerSetFrameStages(TimeRender1 - TimeRender0, TimeRender2 - TimeRender1);
+				if(g_Config.m_Debug)
+				{
+					m_AccRenderNs += (TimeRender1 - TimeRender0);
+					m_AccSwapNs += (TimeRender2 - TimeRender1);
+					m_ClientPerfFrames++;
+					if(m_ClientPerfFrames >= 120)
+					{
+						double AvgUpUs = (m_AccUpdateNs / 1000.0) / m_ClientPerfFrames;
+						double AvgRnUs = (m_AccRenderNs / 1000.0) / m_ClientPerfFrames;
+						double AvgSwUs = (m_AccSwapNs / 1000.0) / m_ClientPerfFrames;
+						double AvgTotUs = AvgUpUs + AvgRnUs + AvgSwUs;
+						log_info("perf", "[FRAME] avg: Update=%6.1f us | Render=%6.1f us | Swap=%6.1f us | Total=%6.1f us (%.1f FPS)",
+							AvgUpUs, AvgRnUs, AvgSwUs, AvgTotUs, AvgTotUs > 0 ? (1000000.0 / AvgTotUs) : 0.0);
+						m_AccUpdateNs = 0;
+						m_AccRenderNs = 0;
+						m_AccSwapNs = 0;
+						m_ClientPerfFrames = 0;
+					}
+				}
+			}
+			// bestclient
+			return 1;
+		}
+		case FRAME_FINISH:
+			if(Frame.m_UpdateRate && State() == IClient::STATE_ONLINE && m_aPredTick[g_Config.m_ClDummy] > 0 && !Frame.m_Inactive)
+				Frame.m_Prediction = Frame.m_Now + (m_aPredTick[g_Config.m_ClDummy] * time_freq() / GameTickSpeed() - m_PredictedTime.Get(Frame.m_Now));
+			AutoScreenshot_Cleanup();
+			AutoStatScreenshot_Cleanup();
+			AutoCSV_Cleanup();
+
+			m_Fifo.Update();
+
+			if(State() == IClient::STATE_QUITTING || State() == IClient::STATE_RESTARTING)
+				return 0;
+
+			return 1;
+		case FRAME_CLOCK:
+			return time_get_nanoseconds().count();
+		case FRAME_WAIT:
+			if(Frame.m_Inactive)
+			{
+				std::this_thread::sleep_for(std::chrono::nanoseconds(Frame.m_Timeout));
+				return 1;
+			}
+			return net_socket_read_wait(m_aNetClient[CONN_MAIN].m_Socket, std::chrono::nanoseconds(Frame.m_Timeout));
+		case FRAME_ADVANCE:
+			// update local and global time
+			m_LocalTime = (time_get() - m_LocalStartTime) / (float)time_freq();
+			m_GlobalTime = (time_get() - m_GlobalStartTime) / (float)time_freq();
+			return 1;
+		default:
+			return 0;
+		}
+	};
+	const int64_t FirstUpdate = time_get();
+	fluffy_run(&Dispatch, [](void *pContext, int Phase, CRustFrame *pFrame) -> int64_t {
+		return (*static_cast<decltype(Dispatch) *>(pContext))(Phase, *pFrame);
+	}, FirstUpdate, time_get());
 
 	GameClient()->RenderShutdownMessage();
 	Disconnect();

@@ -226,27 +226,59 @@ void CGraphics_Threaded::LinesEnd()
 	m_Drawing = EDrawing::NONE;
 }
 
+namespace
+{
+struct CRustBatch
+{
+	const void *m_pItems;
+	void *m_pOutput;
+	const void *m_pTexture;
+	const void *m_pColors;
+	size_t m_Count;
+	int m_Kind, m_Triangles, m_Layered, m_Rotate;
+	float m_Cosine, m_Sine, m_Layer;
+};
+extern "C" void fluffy_vertices(const CRustBatch *);
+static_assert(sizeof(GL_SVertex) == 20 && offsetof(GL_SVertex, m_Tex) == 8 && offsetof(GL_SVertex, m_Color) == 16);
+static_assert(sizeof(GL_SVertexTex3DStream) == 24 && offsetof(GL_SVertexTex3DStream, m_Color) == 8 && offsetof(GL_SVertexTex3DStream, m_Tex) == 12);
+}
+
+void CGraphics_Threaded::StreamVertices(const void *pItems, size_t Count, EPrimitive Primitive, bool Layered)
+{
+	static_assert(sizeof(CQuadItem) == 16 && sizeof(CFreeformItem) == 32 && sizeof(CLineItem) == 16);
+	const bool Triangles = (g_Config.m_GfxQuadAsTriangle && !m_GLUseTrianglesAsQuad) || m_Drawing == EDrawing::TRIANGLES;
+	const int PerItem = Primitive == EPrimitive::LINE ? 2 : (Triangles ? 6 : 4);
+	const size_t Stride = Primitive == EPrimitive::FREEFORM ? sizeof(CFreeformItem) : sizeof(CQuadItem);
+	const bool RotateQuad = Primitive == EPrimitive::QUAD && m_Rotation != 0;
+	const float Layer = Layered ? (Uses2DTextureArrays() ? m_CurIndex : (m_CurIndex + 0.5f) / 256.0f) : 0.0f;
+	CRustBatch Batch{pItems, nullptr, m_aTexture, m_aColor, 0, static_cast<int>(Primitive), Triangles, Layered, RotateQuad,
+		RotateQuad ? std::cos(m_Rotation) : 1.0f, RotateQuad ? std::sin(m_Rotation) : 0.0f, Layer};
+	while(Count > 0)
+	{
+		if(CCommandBuffer::MAX_VERTICES - m_NumVertices < PerItem)
+		{
+			if(Layered)
+				FlushVerticesTex3D();
+			else
+				FlushVertices();
+		}
+		Batch.m_Count = std::min(Count, static_cast<size_t>((CCommandBuffer::MAX_VERTICES - m_NumVertices) / PerItem));
+		Batch.m_pOutput = Layered ? static_cast<void *>(m_aVerticesTex3D + m_NumVertices) : static_cast<void *>(m_aVertices + m_NumVertices);
+		fluffy_vertices(&Batch);
+		const int Added = static_cast<int>(Batch.m_Count) * PerItem;
+		if(Layered)
+			AddVertices(Added, m_aVerticesTex3D);
+		else
+			AddVertices(Added);
+		Count -= Batch.m_Count;
+		Batch.m_pItems = static_cast<const unsigned char *>(Batch.m_pItems) + Batch.m_Count * Stride;
+	}
+}
+
 void CGraphics_Threaded::LinesDraw(const CLineItem *pArray, size_t Num)
 {
 	dbg_assert(m_Drawing == EDrawing::LINES, "called Graphics()->LinesDraw without begin");
-
-	size_t VertexIndex = m_NumVertices;
-	for(size_t i = 0; i < Num; ++i)
-	{
-		m_aVertices[VertexIndex].m_Pos.x = pArray[i].m_X0;
-		m_aVertices[VertexIndex].m_Pos.y = pArray[i].m_Y0;
-		m_aVertices[VertexIndex].m_Tex = m_aTexture[0];
-		m_aVertices[VertexIndex].m_Color = m_aColor[0];
-		++VertexIndex;
-
-		m_aVertices[VertexIndex].m_Pos.x = pArray[i].m_X1;
-		m_aVertices[VertexIndex].m_Pos.y = pArray[i].m_Y1;
-		m_aVertices[VertexIndex].m_Tex = m_aTexture[1];
-		m_aVertices[VertexIndex].m_Color = m_aColor[1];
-		++VertexIndex;
-	}
-
-	AddVertices(2 * Num);
+	StreamVertices(pArray, Num, EPrimitive::LINE);
 }
 
 void CGraphics_Threaded::LinesBatchBegin(CLineItemBatch *pBatch)
@@ -936,93 +968,23 @@ void CGraphics_Threaded::QuadsDraw(CQuadItem *pArray, int Num)
 
 void CGraphics_Threaded::QuadsDrawTL(const CQuadItem *pArray, int Num)
 {
-	QuadsDrawTLImpl(m_aVertices, pArray, Num);
+	dbg_assert(m_Drawing == EDrawing::QUADS, "called Graphics()->QuadsDrawTL without begin");
+	if(Num > 0)
+		StreamVertices(pArray, Num, EPrimitive::QUAD);
 }
 
 void CGraphics_Threaded::QuadsTex3DDrawTL(const CQuadItem *pArray, int Num)
 {
-	const int VertNum = g_Config.m_GfxQuadAsTriangle && !m_GLUseTrianglesAsQuad ? 6 : 4;
-	const float CurIndex = Uses2DTextureArrays() ? m_CurIndex : (m_CurIndex + 0.5f) / 256.0f;
-
-	for(int i = 0; i < Num; ++i)
-	{
-		for(int n = 0; n < VertNum; ++n)
-		{
-			m_aVerticesTex3D[m_NumVertices + VertNum * i + n].m_Tex.w = CurIndex;
-		}
-	}
-
-	QuadsDrawTLImpl(m_aVerticesTex3D, pArray, Num);
+	dbg_assert(m_Drawing == EDrawing::QUADS, "called Graphics()->QuadsTex3DDrawTL without begin");
+	if(Num > 0)
+		StreamVertices(pArray, Num, EPrimitive::QUAD, true);
 }
 
 void CGraphics_Threaded::QuadsDrawFreeform(const CFreeformItem *pArray, int Num)
 {
 	dbg_assert(m_Drawing == EDrawing::QUADS || m_Drawing == EDrawing::TRIANGLES, "called Graphics()->QuadsDrawFreeform without begin");
-
-	if((g_Config.m_GfxQuadAsTriangle && !m_GLUseTrianglesAsQuad) || m_Drawing == EDrawing::TRIANGLES)
-	{
-		for(int i = 0; i < Num; ++i)
-		{
-			m_aVertices[m_NumVertices + 6 * i].m_Pos.x = pArray[i].m_X0;
-			m_aVertices[m_NumVertices + 6 * i].m_Pos.y = pArray[i].m_Y0;
-			m_aVertices[m_NumVertices + 6 * i].m_Tex = m_aTexture[0];
-			m_aVertices[m_NumVertices + 6 * i].m_Color = m_aColor[0];
-
-			m_aVertices[m_NumVertices + 6 * i + 1].m_Pos.x = pArray[i].m_X1;
-			m_aVertices[m_NumVertices + 6 * i + 1].m_Pos.y = pArray[i].m_Y1;
-			m_aVertices[m_NumVertices + 6 * i + 1].m_Tex = m_aTexture[1];
-			m_aVertices[m_NumVertices + 6 * i + 1].m_Color = m_aColor[1];
-
-			m_aVertices[m_NumVertices + 6 * i + 2].m_Pos.x = pArray[i].m_X3;
-			m_aVertices[m_NumVertices + 6 * i + 2].m_Pos.y = pArray[i].m_Y3;
-			m_aVertices[m_NumVertices + 6 * i + 2].m_Tex = m_aTexture[3];
-			m_aVertices[m_NumVertices + 6 * i + 2].m_Color = m_aColor[3];
-
-			m_aVertices[m_NumVertices + 6 * i + 3].m_Pos.x = pArray[i].m_X0;
-			m_aVertices[m_NumVertices + 6 * i + 3].m_Pos.y = pArray[i].m_Y0;
-			m_aVertices[m_NumVertices + 6 * i + 3].m_Tex = m_aTexture[0];
-			m_aVertices[m_NumVertices + 6 * i + 3].m_Color = m_aColor[0];
-
-			m_aVertices[m_NumVertices + 6 * i + 4].m_Pos.x = pArray[i].m_X3;
-			m_aVertices[m_NumVertices + 6 * i + 4].m_Pos.y = pArray[i].m_Y3;
-			m_aVertices[m_NumVertices + 6 * i + 4].m_Tex = m_aTexture[3];
-			m_aVertices[m_NumVertices + 6 * i + 4].m_Color = m_aColor[3];
-
-			m_aVertices[m_NumVertices + 6 * i + 5].m_Pos.x = pArray[i].m_X2;
-			m_aVertices[m_NumVertices + 6 * i + 5].m_Pos.y = pArray[i].m_Y2;
-			m_aVertices[m_NumVertices + 6 * i + 5].m_Tex = m_aTexture[2];
-			m_aVertices[m_NumVertices + 6 * i + 5].m_Color = m_aColor[2];
-		}
-
-		AddVertices(3 * 2 * Num);
-	}
-	else
-	{
-		for(int i = 0; i < Num; ++i)
-		{
-			m_aVertices[m_NumVertices + 4 * i].m_Pos.x = pArray[i].m_X0;
-			m_aVertices[m_NumVertices + 4 * i].m_Pos.y = pArray[i].m_Y0;
-			m_aVertices[m_NumVertices + 4 * i].m_Tex = m_aTexture[0];
-			m_aVertices[m_NumVertices + 4 * i].m_Color = m_aColor[0];
-
-			m_aVertices[m_NumVertices + 4 * i + 1].m_Pos.x = pArray[i].m_X1;
-			m_aVertices[m_NumVertices + 4 * i + 1].m_Pos.y = pArray[i].m_Y1;
-			m_aVertices[m_NumVertices + 4 * i + 1].m_Tex = m_aTexture[1];
-			m_aVertices[m_NumVertices + 4 * i + 1].m_Color = m_aColor[1];
-
-			m_aVertices[m_NumVertices + 4 * i + 2].m_Pos.x = pArray[i].m_X3;
-			m_aVertices[m_NumVertices + 4 * i + 2].m_Pos.y = pArray[i].m_Y3;
-			m_aVertices[m_NumVertices + 4 * i + 2].m_Tex = m_aTexture[3];
-			m_aVertices[m_NumVertices + 4 * i + 2].m_Color = m_aColor[3];
-
-			m_aVertices[m_NumVertices + 4 * i + 3].m_Pos.x = pArray[i].m_X2;
-			m_aVertices[m_NumVertices + 4 * i + 3].m_Pos.y = pArray[i].m_Y2;
-			m_aVertices[m_NumVertices + 4 * i + 3].m_Tex = m_aTexture[2];
-			m_aVertices[m_NumVertices + 4 * i + 3].m_Color = m_aColor[2];
-		}
-
-		AddVertices(4 * Num);
-	}
+	if(Num > 0)
+		StreamVertices(pArray, Num, EPrimitive::FREEFORM);
 }
 
 void CGraphics_Threaded::QuadsText(float x, float y, float Size, const char *pText)

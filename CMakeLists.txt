@@ -1162,6 +1162,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   Cargo.toml
   build.rs
   config.rs
+  frame.rs
   huffman.rs
   lib.rs
   movement.rs
@@ -1169,6 +1170,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   rust_version.rs
   snapshot.rs
   varint.rs
+  vertices.rs
   # tidy-alphabetical-end
 )
 

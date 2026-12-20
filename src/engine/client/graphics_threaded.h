@@ -994,96 +994,11 @@ public:
 
 	void QuadsDraw(CQuadItem *pArray, int Num) override;
 
-	template<typename TName>
-	void QuadsDrawTLImpl(TName *pVertices, const CQuadItem *pArray, int Num)
-	{
-		CCommandBuffer::SPoint Center;
+private:
+	enum class EPrimitive { LINE, QUAD, FREEFORM };
+	void StreamVertices(const void *pItems, size_t Count, EPrimitive Primitive, bool Layered = false);
 
-		dbg_assert(m_Drawing == EDrawing::QUADS, "called Graphics()->QuadsDrawTL without begin");
-
-		if(g_Config.m_GfxQuadAsTriangle && !m_GLUseTrianglesAsQuad)
-		{
-			for(int i = 0; i < Num; ++i)
-			{
-				// first triangle
-				pVertices[m_NumVertices + 6 * i].m_Pos.x = pArray[i].m_X;
-				pVertices[m_NumVertices + 6 * i].m_Pos.y = pArray[i].m_Y;
-				pVertices[m_NumVertices + 6 * i].m_Tex = m_aTexture[0];
-				pVertices[m_NumVertices + 6 * i].m_Color = m_aColor[0];
-
-				pVertices[m_NumVertices + 6 * i + 1].m_Pos.x = pArray[i].m_X + pArray[i].m_Width;
-				pVertices[m_NumVertices + 6 * i + 1].m_Pos.y = pArray[i].m_Y;
-				pVertices[m_NumVertices + 6 * i + 1].m_Tex = m_aTexture[1];
-				pVertices[m_NumVertices + 6 * i + 1].m_Color = m_aColor[1];
-
-				pVertices[m_NumVertices + 6 * i + 2].m_Pos.x = pArray[i].m_X + pArray[i].m_Width;
-				pVertices[m_NumVertices + 6 * i + 2].m_Pos.y = pArray[i].m_Y + pArray[i].m_Height;
-				pVertices[m_NumVertices + 6 * i + 2].m_Tex = m_aTexture[2];
-				pVertices[m_NumVertices + 6 * i + 2].m_Color = m_aColor[2];
-
-				// second triangle
-				pVertices[m_NumVertices + 6 * i + 3].m_Pos.x = pArray[i].m_X;
-				pVertices[m_NumVertices + 6 * i + 3].m_Pos.y = pArray[i].m_Y;
-				pVertices[m_NumVertices + 6 * i + 3].m_Tex = m_aTexture[0];
-				pVertices[m_NumVertices + 6 * i + 3].m_Color = m_aColor[0];
-
-				pVertices[m_NumVertices + 6 * i + 4].m_Pos.x = pArray[i].m_X + pArray[i].m_Width;
-				pVertices[m_NumVertices + 6 * i + 4].m_Pos.y = pArray[i].m_Y + pArray[i].m_Height;
-				pVertices[m_NumVertices + 6 * i + 4].m_Tex = m_aTexture[2];
-				pVertices[m_NumVertices + 6 * i + 4].m_Color = m_aColor[2];
-
-				pVertices[m_NumVertices + 6 * i + 5].m_Pos.x = pArray[i].m_X;
-				pVertices[m_NumVertices + 6 * i + 5].m_Pos.y = pArray[i].m_Y + pArray[i].m_Height;
-				pVertices[m_NumVertices + 6 * i + 5].m_Tex = m_aTexture[3];
-				pVertices[m_NumVertices + 6 * i + 5].m_Color = m_aColor[3];
-
-				if(m_Rotation != 0)
-				{
-					Center.x = pArray[i].m_X + pArray[i].m_Width / 2;
-					Center.y = pArray[i].m_Y + pArray[i].m_Height / 2;
-
-					Rotate(Center, &pVertices[m_NumVertices + 6 * i], 6);
-				}
-			}
-
-			AddVertices(3 * 2 * Num, pVertices);
-		}
-		else
-		{
-			for(int i = 0; i < Num; ++i)
-			{
-				pVertices[m_NumVertices + 4 * i].m_Pos.x = pArray[i].m_X;
-				pVertices[m_NumVertices + 4 * i].m_Pos.y = pArray[i].m_Y;
-				pVertices[m_NumVertices + 4 * i].m_Tex = m_aTexture[0];
-				pVertices[m_NumVertices + 4 * i].m_Color = m_aColor[0];
-
-				pVertices[m_NumVertices + 4 * i + 1].m_Pos.x = pArray[i].m_X + pArray[i].m_Width;
-				pVertices[m_NumVertices + 4 * i + 1].m_Pos.y = pArray[i].m_Y;
-				pVertices[m_NumVertices + 4 * i + 1].m_Tex = m_aTexture[1];
-				pVertices[m_NumVertices + 4 * i + 1].m_Color = m_aColor[1];
-
-				pVertices[m_NumVertices + 4 * i + 2].m_Pos.x = pArray[i].m_X + pArray[i].m_Width;
-				pVertices[m_NumVertices + 4 * i + 2].m_Pos.y = pArray[i].m_Y + pArray[i].m_Height;
-				pVertices[m_NumVertices + 4 * i + 2].m_Tex = m_aTexture[2];
-				pVertices[m_NumVertices + 4 * i + 2].m_Color = m_aColor[2];
-
-				pVertices[m_NumVertices + 4 * i + 3].m_Pos.x = pArray[i].m_X;
-				pVertices[m_NumVertices + 4 * i + 3].m_Pos.y = pArray[i].m_Y + pArray[i].m_Height;
-				pVertices[m_NumVertices + 4 * i + 3].m_Tex = m_aTexture[3];
-				pVertices[m_NumVertices + 4 * i + 3].m_Color = m_aColor[3];
-
-				if(m_Rotation != 0)
-				{
-					Center.x = pArray[i].m_X + pArray[i].m_Width / 2;
-					Center.y = pArray[i].m_Y + pArray[i].m_Height / 2;
-
-					Rotate(Center, &pVertices[m_NumVertices + 4 * i], 4);
-				}
-			}
-
-			AddVertices(4 * Num, pVertices);
-		}
-	}
+public:
 
 	void QuadsDrawTL(const CQuadItem *pArray, int Num) override;
 

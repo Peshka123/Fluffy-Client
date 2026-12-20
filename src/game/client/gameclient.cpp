@@ -614,18 +614,21 @@ void CGameClient::OnUpdate()
 	const bool PollServices = !FastLoop || ServiceTime - s_LastServicePoll >= time_freq() / 120;
 	if(PollServices)
 		s_LastServicePoll = ServiceTime;
-	auto SkipBackgroundPoll = [&](const CComponent *pComponent) {
-		return !PollServices && (pComponent == &m_ClientIndicator || pComponent == &m_MusicPlayer ||
-			(pComponent == &m_VoiceChat && !g_Config.m_BcVoiceChatEnable));
-	};
+	// Between service polls only auto-margin and live voice need an
+	// update. Mouse, binds and subtick aim were already processed above.
 	// bestclient
-	if(g_Config.m_BcProfiler || g_Config.m_Debug)
+	if(!PollServices)
+	{
+		static_cast<CComponent &>(m_BcAutoMargin).OnUpdate();
+		if(g_Config.m_BcVoiceChatEnable)
+			static_cast<CComponent &>(m_VoiceChat).OnUpdate();
+	}
+	else if(g_Config.m_BcProfiler || g_Config.m_Debug)
 	{
 		if(g_Config.m_BcProfiler)
 			BestClientProfilerBeginPass();
 		for(auto &pComponent : m_vpAll)
 		{
-			if(SkipBackgroundPoll(pComponent))continue;
 			const int64_t TimeStart = time_get_nanoseconds().count();
 			pComponent->OnUpdate();
 			const int64_t TimeDelta = time_get_nanoseconds().count() - TimeStart;
@@ -647,7 +650,7 @@ void CGameClient::OnUpdate()
 	else
 	{
 		for(auto &pComponent : m_vpAll)
-			if(!SkipBackgroundPoll(pComponent))pComponent->OnUpdate();
+			pComponent->OnUpdate();
 	}
 	// bestclient
 

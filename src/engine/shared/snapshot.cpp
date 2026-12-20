@@ -2,7 +2,7 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "snapshot.h"
 
-#include "compression.h"
+
 #include "uuid_manager.h"
 
 #include <base/bytes.h>
@@ -19,6 +19,10 @@
 #include <limits>
 
 // CSnapshot
+
+static_assert(sizeof(CSnapshot) == 8 && sizeof(CSnapshotItem) == 4 && sizeof(int) == 4);
+extern "C" int fluffy_snapshot(const void *, size_t, size_t, unsigned *);
+extern "C" int fluffy_delta(const int *, const int *, int *, int, uint64_t *);
 
 const CSnapshotItem *CSnapshot::GetItem(int Index) const
 {
@@ -111,17 +115,10 @@ const void *CSnapshot::FindItem(int Type, int Id) const
 
 unsigned CSnapshot::Crc() const
 {
-	unsigned int Crc = 0;
-
-	for(int i = 0; i < m_NumItems; i++)
-	{
-		const CSnapshotItem *pItem = GetItem(i);
-		int Size = GetItemSize(i);
-
-		for(size_t b = 0; b < Size / sizeof(int32_t); b++)
-			Crc += pItem->Data()[b];
-	}
-	return Crc;
+	unsigned Sum = 0;
+	if(TotalSize() <= MAX_SIZE)
+		fluffy_snapshot(this, TotalSize(), MAX_ITEMS, &Sum);
+	return Sum;
 }
 
 void CSnapshot::DebugDump() const
@@ -139,41 +136,7 @@ void CSnapshot::DebugDump() const
 
 bool CSnapshot::IsValid(size_t ActualSize) const
 {
-	// validate total size
-	if(ActualSize < sizeof(CSnapshot) ||
-		ActualSize > MAX_SIZE ||
-		m_NumItems < 0 ||
-		m_NumItems > MAX_ITEMS ||
-		m_DataSize < 0 ||
-		ActualSize != TotalSize())
-	{
-		return false;
-	}
-
-	// validate item offsets
-	const int *pOffsets = Offsets();
-	for(int Index = 0; Index < m_NumItems; Index++)
-	{
-		if(pOffsets[Index] < 0 ||
-			pOffsets[Index] > m_DataSize ||
-			pOffsets[Index] % sizeof(int32_t) != 0)
-		{
-			return false;
-		}
-	}
-
-	// validate item sizes
-	for(int Index = 0; Index < m_NumItems; Index++)
-	{
-		const int ItemSize = GetItemSize(Index); // the offsets must be validated before using this
-		if(ItemSize < 0 ||
-			ItemSize % sizeof(int32_t) != 0)
-		{
-			return false;
-		}
-	}
-
-	return true;
+	return ActualSize <= MAX_SIZE && fluffy_snapshot(this, ActualSize, MAX_ITEMS, nullptr) != 0;
 }
 
 // CSnapshotDelta
@@ -232,42 +195,12 @@ static int GetItemIndexHashed(int Key, const CItemList *pHashlist)
 
 int CSnapshotDelta::DiffItem(const int *pPast, const int *pCurrent, int *pOut, int Size)
 {
-	int Needed = 0;
-	while(Size)
-	{
-		// subtraction with wrapping by casting to unsigned
-		*pOut = (unsigned)*pCurrent - (unsigned)*pPast;
-		Needed |= *pOut;
-		pOut++;
-		pPast++;
-		pCurrent++;
-		Size--;
-	}
-
-	return Needed;
+	return fluffy_delta(pPast, pCurrent, pOut, Size, nullptr);
 }
 
 void CSnapshotDelta::UndiffItem(const int *pPast, const int *pDiff, int *pOut, int Size, uint64_t *pDataRate)
 {
-	while(Size)
-	{
-		// addition with wrapping by casting to unsigned
-		*pOut = (unsigned)*pPast + (unsigned)*pDiff;
-
-		if(*pDiff == 0)
-			*pDataRate += 1;
-		else
-		{
-			unsigned char aBuf[CVariableInt::MAX_BYTES_PACKED];
-			unsigned char *pEnd = CVariableInt::Pack(aBuf, *pDiff, sizeof(aBuf));
-			*pDataRate += (uint64_t)(pEnd - (unsigned char *)aBuf) * 8;
-		}
-
-		pOut++;
-		pPast++;
-		pDiff++;
-		Size--;
-	}
+	fluffy_delta(pPast, pDiff, pOut, Size, pDataRate);
 }
 
 CSnapshotDelta::CSnapshotDelta()

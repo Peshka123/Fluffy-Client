@@ -17,6 +17,7 @@ extern crate ddnet_test;
 mod config;
 mod movement;
 mod runtime;
+mod snapshot;
 mod varint;
 mod rust_version;
 

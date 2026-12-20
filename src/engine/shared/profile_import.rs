@@ -34,7 +34,16 @@ fn collect(root: &Path, rel: &Path, list: &mut Vec<PathBuf>) -> io::Result<()> {
     Ok(())
 }
 
-fn plan(src: &Path, dst: &Path) -> io::Result<(Vec<PathBuf>, usize)> {
+fn source_path(src: &Path, rel: &Path) -> io::Result<PathBuf> {
+    let path = src.join(rel);
+    if rel == Path::new("settings_FluffyClient.cfg") && check(&path)?.is_none() {
+        let legacy = src.join("settings_BestClient.cfg");
+        if check(&legacy)?.is_some_and(|m| m.is_file()) {return Ok(legacy);}
+    }
+    Ok(path)
+}
+
+fn plan(src: &Path, dst: &Path, cfg_only: bool) -> io::Result<(Vec<PathBuf>, usize)> {
     let mut list = Vec::new();
     if !check(src)?.is_some_and(|m| m.is_dir()) {return Err(io::Error::other("Папка не найдена"));}
     check(dst)?;
@@ -43,9 +52,9 @@ fn plan(src: &Path, dst: &Path) -> io::Result<(Vec<PathBuf>, usize)> {
     }
     check(&src.join("FluffyClient"))?;
     for name in SETTINGS.iter().chain(["FluffyClient/hud_layout.cfg","FluffyClient/voice_muted.cfg"].iter()) {
-        if check(&src.join(name))?.is_some_and(|m|m.is_file()) {list.push(PathBuf::from(name));}
+        if check(&source_path(src, Path::new(name))?)?.is_some_and(|m|m.is_file()) {list.push(PathBuf::from(name));}
     }
-    for name in ASSETS {collect(src,Path::new(name),&mut list)?;}
+    if !cfg_only {for name in ASSETS {collect(src,Path::new(name),&mut list)?;}}
     let mut replaced = 0;
     for rel in &list {
         let mut path = dst.to_owned();
@@ -75,7 +84,7 @@ fn transfer(src: &Path, dst: &Path, files: &[PathBuf]) -> io::Result<PathBuf> {
         for rel in files {
             let tmp = stage.join(rel);
             fs::create_dir_all(tmp.parent().unwrap())?;
-            fs::copy(src.join(rel), &tmp)?;
+            fs::copy(source_path(src, rel)?, &tmp)?;
             fs::create_dir_all(dst.join(rel).parent().unwrap())?;
             if dst.join(rel).exists() {fs::create_dir_all(old.join(rel).parent().unwrap())?;}
         }
@@ -142,12 +151,17 @@ fn choose() -> io::Result<Option<PathBuf>> {
     let n = path.iter().position(|&x| x == 0).unwrap_or(path.len());
     Ok(Some(std::ffi::OsString::from_wide(&path[..n]).into()))
 }
-fn run() -> io::Result<()> {
+fn run(cfg_only: bool) -> io::Result<()> {
     let exe = std::env::current_exe()?;
     let dst = exe.with_file_name("user");
-    let Some(mut src) = choose()? else {return Ok(())};
-    if src.join("user").is_dir() {src.push("user");}
-    let (files,replaced) = plan(&src,&dst)?;
+    let mut src = if cfg_only {
+        PathBuf::from(std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA не найден"))?).join("DDNet")
+    } else {
+        let Some(folder) = choose()? else {return Ok(())};
+        folder
+    };
+    if !cfg_only && src.join("user").is_dir() {src.push("user");}
+    let (files,replaced) = plan(&src,&dst,cfg_only)?;
     if files.is_empty() {return Err(io::Error::other("Настройки и ассеты не найдены."));}
     if message(&format!("Из {}\nВ {}\n\nФайлов для переноса: {}. Совпадений с заменой: {}.\n\nЗакройте обе игры. Выбирайте только свою папку — настройки могут содержать команды и пароли. Заменяемые файлы будут сохранены рядом с клиентом.\n\nПеренести?",src.display(),dst.display(),files.len(),replaced),0x134)!=6 {return Ok(());}
     let backup = transfer(&src,&dst,&files)?;
@@ -155,8 +169,8 @@ fn run() -> io::Result<()> {
     Ok(())
 }
 #[no_mangle]
-pub extern "C" fn fluffy_import_profile() -> i32 {
-    match run() {Ok(())=>0,Err(e)=>{message(&e.to_string(),0x10);1}}
+pub extern "C" fn fluffy_import_profile(cfg_only: i32) -> i32 {
+    match run(cfg_only != 0) {Ok(())=>0,Err(e)=>{message(&e.to_string(),0x10);1}}
 }
 
 #[cfg(test)]
@@ -177,10 +191,24 @@ mod tests {
         (root,src,dst)
     }
     #[test]
+    fn legacy_roaming_settings() {
+        let (root,src,dst)=fixture("roaming");
+        fs::rename(src.join("settings_FluffyClient.cfg"),src.join("settings_BestClient.cfg")).unwrap();
+        let (files,_)=plan(&src,&dst,true).unwrap();
+        assert!(files.iter().all(|rel| rel.extension().unwrap()=="cfg"));
+        assert!(files.contains(&PathBuf::from("settings_FluffyClient.cfg")));
+        transfer(&src,&dst,&files).unwrap();
+        assert_eq!(fs::read(dst.join("settings_FluffyClient.cfg")).unwrap(),fs::read(src.join("settings_BestClient.cfg")).unwrap());
+        assert!(!dst.join("assets").exists());
+        fs::write(src.join("settings_FluffyClient.cfg"),b"new").unwrap();
+        assert_eq!(source_path(&src,Path::new("settings_FluffyClient.cfg")).unwrap(),src.join("settings_FluffyClient.cfg"));
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn backup_and_filter() {
         let (root,src,dst)=fixture("profile");
-        assert!(plan(&src,&src).is_err());
-        let (files,replaced)=plan(&src,&dst).unwrap();
+        assert!(plan(&src,&src,false).is_err());
+        let (files,replaced)=plan(&src,&dst,false).unwrap();
         assert_eq!((files.len(),replaced),(8,1));
         let backup=transfer(&src,&dst,&files).unwrap();
         for rel in files {assert_eq!(fs::read(src.join(&rel)).unwrap(),fs::read(dst.join(&rel)).unwrap());}
@@ -196,7 +224,7 @@ mod tests {
         let (root,src,dst)=fixture("rollback");
         let locked=dst.join("settings_FluffyClient.cfg");
         fs::write(&locked,b"locked").unwrap();
-        let (files,_)=plan(&src,&dst).unwrap();
+        let (files,_)=plan(&src,&dst,false).unwrap();
         let lock=fs::OpenOptions::new().read(true).share_mode(0).open(locked).unwrap();
         assert!(transfer(&src,&dst,&files).is_err());
         drop(lock);

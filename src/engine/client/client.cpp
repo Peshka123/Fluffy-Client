@@ -5003,7 +5003,7 @@ void EmscriptenCallbackQuitForce()
 		Upstream latency
 */
 
-extern "C" int fluffy_import_profile();
+extern "C" int fluffy_import_profile(int);
 
 #if defined(CONF_PLATFORM_MACOS)
 extern "C" int TWMain(int argc, const char **argv)
@@ -5041,7 +5041,9 @@ int main(int argc, const char **argv)
 	CCmdlineFix CmdlineFix(&argc, &argv);
 #if defined(CONF_FAMILY_WINDOWS)
 	if(argc == 2 && str_comp(argv[1], "--import-profile") == 0)
-		return fluffy_import_profile();
+		return fluffy_import_profile(0);
+	if(argc == 2 && str_comp(argv[1], "--import-ddnet-cfg") == 0)
+		return fluffy_import_profile(1);
 #endif
 
 	std::vector<std::shared_ptr<ILogger>> vpLoggers;

@@ -27,10 +27,11 @@ static CButtonContainer InputOthersSection;
 if(DoButton_Menu(&InputOthersSection,"Input Others",Section==3,&InputOthersRow))Section=3;
 CUIRect StarRow; Body.HSplitTop(24.f,&StarRow,&Body);
 static CButtonContainer StarButton,AvoidTab,AssistTab;
-static bool AssistPage=false;
+static bool AssistPage=false,RunnerPage=false,MissingKey=false;
+static CButtonContainer RunnerTab;
 CUIRect AvoidRow;
 StarRow.VSplitLeft(StarRow.w*.45f,&StarRow,&AvoidRow);
-CUIRect AssistRow;AvoidRow.VSplitMid(&AvoidRow,&AssistRow,4.f);
+CUIRect AssistRow,RunnerRow;AvoidRow.VSplitRight(AvoidRow.w*.30f,&AvoidRow,&RunnerRow);AvoidRow.VSplitMid(&AvoidRow,&AssistRow,4.f);
 static int PreviousSection=0;
 static CLineInputBuffered<64> AccessCode;
 static bool InvalidCode=false;
@@ -41,12 +42,15 @@ if(Section!=5)
 	InvalidCode=false;
 }
 if(Section<5)PreviousSection=Section;
+const bool OpenRunner=FlatButton(&RunnerTab,RunnerRow,"Runner",Section>=5 && RunnerPage);
 const bool OpenAssist=FlatButton(&AssistTab,AssistRow,"HookAssist",Section>=5 && AssistPage);
-const bool OpenAvoid=FlatButton(&AvoidTab,AvoidRow,"Avoid Freeze",Section>=5 && !AssistPage);
-if((OpenAssist && (Section<5 || !AssistPage)) || (OpenAvoid && (Section<5 || AssistPage)))
+const bool OpenAvoid=FlatButton(&AvoidTab,AvoidRow,"Avoid Freeze",Section>=5 && !AssistPage && !RunnerPage);
+if((OpenRunner && (Section<5 || !RunnerPage)) || (OpenAssist && (Section<5 || !AssistPage)) || (OpenAvoid && (Section<5 || AssistPage || RunnerPage)))
 {
 	Ui()->SetActiveItem(nullptr);
 	AssistPage=OpenAssist;
+	RunnerPage=OpenRunner;
+	MissingKey=false;
 	AccessCode.Clear();
 	InvalidCode=false;
 	Section=5;
@@ -76,20 +80,20 @@ if(Section>=5)
 	if(Section==5)
 	{
 		static CButtonContainer CheckCode;
-		LineText(AssistPage?"HookAssist • доступ по коду":"Avoid Freeze • доступ по коду",18.f,Cold,36);
+		LineText(RunnerPage?"Runner • доступ по коду":AssistPage?"HookAssist • доступ по коду":"Avoid Freeze • доступ по коду",18.f,Cold,36);
 		LineText("Попросить код можно у этого фурри _delmy_ (Discord)",13.f,Gold,30);
 		AccessCode.SetHidden(true);
 		Card.HSplitTop(30,&Row,&Card);
 		if(Ui()->DoEditBox(&AccessCode,&Row,14.f))InvalidCode=false;
-		LineText(InvalidCode?"Неверный код. Попробуйте ещё раз.":"Введите код доступа",12.f,InvalidCode?ColorRGBA(1,.55f,.42f,1):Gold,30);
+		LineText(MissingKey?"Локальный ключ доступа недоступен":InvalidCode?"Неверный код. Попробуйте ещё раз.":"Введите код доступа",12.f,InvalidCode?ColorRGBA(1,.55f,.42f,1):Gold,30);
 		Card.HSplitTop(32,&Row,&Card);
 		Row.VSplitMid(&Back,&Accept,10);
 		if(FlatButton(&Cancel,Back,"Назад",false))Section=PreviousSection;
 		else if(FlatButton(&CheckCode,Accept,"Продолжить",true))
 		{
-			char aDigest[SHA256_MAXSTRSIZE];
-			sha256_str(sha256(AccessCode.GetString(),str_length(AccessCode.GetString())),aDigest,sizeof(aDigest));
-			InvalidCode=str_comp(aDigest,"265a0558021296cca1996ffef22a809dc9814531ce738751268721ce89427920")!=0;
+			const int Result=FluffyRun::Verify(AccessCode.GetString());
+			MissingKey=Result<0;
+			InvalidCode=Result!=1;
 			AccessCode.Clear();
 			if(!InvalidCode)Section=7;
 		}
@@ -99,13 +103,33 @@ if(Section>=5)
 		LineText("Внимание • риск блокировки",18.f,ColorRGBA(1,.68f,.42f,1),38);
 		LineText("Мы не поддерживаем использование автоматизации",13.f,Gold,23);
 		LineText("на серверах, где она запрещена.",13.f,Gold,23);
-		LineText(AssistPage?"За использование HookAssist вас могут забанить.":"За использование Avoid Freeze вас могут забанить.",13.f,Cold,30);
+		LineText(RunnerPage?"За использование Runner вас могут забанить.":AssistPage?"За использование HookAssist вас могут забанить.":"За использование Avoid Freeze вас могут забанить.",13.f,Cold,30);
 		LineText("Перед игрой проверьте правила сервера.",12.f,Gold,24);
 		Card.HSplitTop(14,nullptr,&Card);
 		Card.HSplitTop(32,&Row,&Card);
 		Row.VSplitMid(&Back,&Accept,10);
 		if(FlatButton(&Cancel,Back,"Назад",false))Section=PreviousSection;
-		if(FlatButton(&Confirm,Accept,"Понимаю риск • войти",true))Section=AssistPage?8:6;
+		if(FlatButton(&Confirm,Accept,"Понимаю риск • войти",true)){
+			FluffyRun::Authorized=true;
+			if(RunnerPage)FluffyRun::RunnerUnlocked=true;
+			Section=RunnerPage?9:(AssistPage?8:6);
+		}
+	}
+	else if(Section==9)
+	{
+		static CButtonContainer RunSwitch;
+		LineText("Runner  •  Старт → Финиш",18.f,Cold,34);
+		Card.HSplitTop(32,&Row,&Card);
+		if(FlatButton(&RunSwitch,Row,FluffyRun::Enabled?"Остановить":"Запустить",FluffyRun::Enabled))
+		{
+			FluffyRun::Enabled=!FluffyRun::Enabled;
+			FluffyRun::Status=FluffyRun::Enabled?"Закройте меню для старта":"Остановлен";
+		}
+		LineText(FluffyRun::Status,12.f,Gold,26);
+		LineText("A/D, прыжок или хук возвращают ручное управление.",11.f,Cold,26);
+		LineText("Команда для бинда: fc_runner_toggle",11.f,Gold,24);
+		Card.HSplitTop(28,&Row,&Card);
+		if(FlatButton(&Cancel,Row,"Назад",false))Section=PreviousSection;
 	}
 	else if(Section==8)
 	{

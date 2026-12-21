@@ -1167,6 +1167,7 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   lib.rs
   movement.rs
   profile_import.rs
+  runner.rs
   runtime.rs
   rust_version.rs
   snapshot.rs
@@ -3548,7 +3549,7 @@ if(CLIENT)
   )
   target_link_libraries(game-client ${LIBS_CLIENT})
   if(WIN32)
-    target_link_libraries(game-client psapi)
+    target_link_libraries(game-client psapi crypt32)
   endif()
 
   if(TARGET_OS STREQUAL "ios")

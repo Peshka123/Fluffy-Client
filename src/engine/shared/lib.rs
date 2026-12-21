@@ -20,6 +20,7 @@ mod huffman;
 mod movement;
 #[cfg(windows)]
 mod profile_import;
+mod runner;
 mod runtime;
 mod snapshot;
 mod varint;

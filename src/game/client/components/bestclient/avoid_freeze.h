@@ -24,7 +24,7 @@ static void Reset()
 	Probe.reset();
 }
 
-static bool Enabled() { return g_Config.m_FcHookAssist || g_Config.m_FcAvoidFreeze; }
+static bool Enabled() { return FluffyRun::Authorized && !FluffyRun::Enabled && (g_Config.m_FcHookAssist || g_Config.m_FcAvoidFreeze); }
 static bool MaxProtection()
 {
 	return g_Config.m_FcHookAssist && g_Config.m_FcAutoHook &&

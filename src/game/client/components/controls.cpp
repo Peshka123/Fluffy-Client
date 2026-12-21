@@ -22,7 +22,9 @@
 #include <game/client/components/scoreboard.h>
 #include <game/client/gameclient.h>
 #include <game/collision.h>
+#include "bestclient/runner_state.h"
 #include "bestclient/avoid_freeze.h"
+#include "bestclient/runner.h"
 
 #include <algorithm>
 
@@ -37,6 +39,7 @@ CControls::CControls()
 
 void CControls::OnReset()
 {
+	FluffyRun::Stop("Остановлен");
 	FluffyAvoid::Reset();
 	ResetInput(0);
 	ResetInput(1);
@@ -70,6 +73,7 @@ void CControls::ResetInput(int Dummy)
 
 void CControls::OnPlayerDeath()
 {
+	if(FluffyRun::Enabled)FluffyRun::Plan=FluffyRun::CPlan{};
 	FluffyAvoid::Reset();
 	std::fill(std::begin(m_aAmmoCount), std::end(m_aAmmoCount), 0);
 }
@@ -250,6 +254,11 @@ void CControls::ConKeyInputNextPrevWeapon(IConsole::IResult *pResult, void *pUse
 
 void CControls::OnConsoleInit()
 {
+	Console()->Register("fc_runner_toggle", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *) {
+		if(!FluffyRun::RunnerUnlocked)return;
+		if(FluffyRun::Enabled)FluffyRun::Stop("Остановлен");
+		else FluffyRun::Enabled=true;
+	}, this, "Toggle Runner after unlocking the tab");
 	// game commands
 	{
 		// bestclient
@@ -521,9 +530,18 @@ int CControls::SnapInput(int *pData)
 	// The normal Delmy path uses raw controls, with no rescue world or input rewrite.
 	const int Slot=g_Config.m_ClDummy;
 	const auto &Raw=m_aInputData[Slot];
-	CNetObj_PlayerInput Assisted;
+	CNetObj_PlayerInput Assisted=Raw;
 	const CNetObj_PlayerInput *pOutgoing=&Raw;
-	if(FluffyAvoid::Enabled())
+	if(FluffyRun::Apply(GameClient(),Assisted))
+	{
+		if(FluffyAvoid::Rescue.Owner>=0 || FluffyAvoid::Probe)FluffyAvoid::Reset();
+		m_aFastInput[Slot]=Assisted;
+		pOutgoing=&Assisted;
+		Send |= Assisted.m_Hook!=m_aLastData[Slot].m_Hook || Assisted.m_Direction!=m_aLastData[Slot].m_Direction ||
+			Assisted.m_Jump!=m_aLastData[Slot].m_Jump || (Assisted.m_Hook &&
+			(Assisted.m_TargetX!=m_aLastData[Slot].m_TargetX || Assisted.m_TargetY!=m_aLastData[Slot].m_TargetY));
+	}
+	else if(FluffyAvoid::Enabled())
 	{
 		Assisted=Raw;
 		const bool WasCatching=FluffyAvoid::Rescue.Catch;
@@ -728,6 +746,7 @@ bool CControls::CheckNewInput()
 		ApplyInputDebounce(g_Config.m_ClDummy, TestInput);
 		if(FluffyAvoid::Blocked(GameClient(),g_Config.m_ClDummy))TestInput.m_Hook=0;
 		FluffyAvoid::MirrorCatch(GameClient(),g_Config.m_ClDummy,TestInput);
+		FluffyRun::Mirror(g_Config.m_ClDummy,TestInput);
 		FluffyAvoid::PredictDirection(GameClient(),g_Config.m_ClDummy,TestInput);
 
 		bool NewInput = false;
@@ -753,6 +772,7 @@ bool CControls::CheckNewInput()
 		}
 
 		FluffyAvoid::MirrorCatch(GameClient(),g_Config.m_ClDummy,TestInput);
+		FluffyRun::Mirror(g_Config.m_ClDummy,TestInput);
 		m_aFastInput[g_Config.m_ClDummy] = TestInput;
 		return NewInput;
 	}
@@ -771,6 +791,7 @@ bool CControls::CheckNewInput()
 			ApplyInputDebounce(Dummy, TestInput);
 			if(FluffyAvoid::Blocked(GameClient(),Dummy))TestInput.m_Hook=0;
 			FluffyAvoid::MirrorCatch(GameClient(),Dummy,TestInput);
+			FluffyRun::Mirror(Dummy,TestInput);
 			FluffyAvoid::PredictDirection(GameClient(),Dummy,TestInput);
 			// bestclient
 		}
@@ -829,6 +850,7 @@ bool CControls::CheckNewInput()
 		}
 
 		FluffyAvoid::MirrorCatch(GameClient(),Dummy,TestInput);
+		FluffyRun::Mirror(Dummy,TestInput);
 		m_aFastInput[Dummy] = TestInput;
 	}
 

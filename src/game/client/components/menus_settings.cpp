@@ -81,6 +81,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupSettingsCountrySelection(void *pConte
 	return CUi::POPUP_KEEP_OPEN;
 } // bestclient
 
+#include "bestclient/runner_state.h"
 #include "bestclient/atlas_menu.h"
 
 void CMenus::RenderSettings(CUIRect MainView)

@@ -2955,7 +2955,7 @@ void CMenus::OnRender()
 			(Client()->State() == IClient::STATE_OFFLINE ||
 				(!Profile.m_Startup && Client()->State() == IClient::STATE_ONLINE));
 		if(ProfileOpen)
-			Profile.Render(Ui(), TextRender(), Storage(), Client(), !GameClient()->m_GameConsole.IsActive() && Input()->KeyPress(KEY_Y));
+			Profile.Render(Ui(), TextRender(), Storage(), Client(), Input(), !GameClient()->m_GameConsole.IsActive());
 #endif
 		if(IsActive() && !ProfileOpen)
 			Ui()->DoBackButton();

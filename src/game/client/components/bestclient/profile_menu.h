@@ -4,6 +4,9 @@
 #if defined(CONF_FAMILY_WINDOWS)
 #include <base/io.h>
 #include <engine/client.h>
+#include <engine/input.h>
+#include <engine/keys.h>
+#include <engine/shared/profile_import.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 #include <engine/warning.h>
@@ -11,9 +14,6 @@
 
 #include <sstream>
 #include <vector>
-
-extern "C" int fluffy_profile_preview(int CfgOnly, const char *pMarker, char *pOut, size_t Capacity);
-extern "C" bool fluffy_profile_approve();
 
 namespace FluffyProfile
 {
@@ -24,18 +24,20 @@ struct CMenu
 	bool m_Startup = false;
 	bool m_Result = false;
 	bool m_Confirm = false;
-	bool m_DDNet = true;
+	enum ESource { FOLDER, DDNET, NEARBY };
+	ESource m_Source = DDNET;
+	bool m_HasNearby = false;
 	int m_First = 0;
 	std::vector<std::string> m_Lines;
 
-	void Scan(IStorage *pStorage, bool DDNet)
+	void Scan(IStorage *pStorage, ESource Source)
 	{
 		char aPath[IO_MAX_PATH_LENGTH], aText[8192] = {};
 		pStorage->GetCompletePath(IStorage::TYPE_SAVE, MARKER, aPath, sizeof(aPath));
-		const int Status = fluffy_profile_preview(DDNet, aPath, aText, sizeof(aText));
+		const int Status = fluffy_profile_preview(Source, aPath, aText, sizeof(aText), windows_pick_game_folder);
 		if(!Status) // Cancelled folder selection keeps the previous preview.
 			return;
-		m_DDNet = DDNet;
+		m_Source = Source;
 		m_First = 0;
 		m_Lines.clear();
 		if(Status < 0)
@@ -70,7 +72,10 @@ struct CMenu
 			}
 		}
 		if(!m_Result)
-			Scan(pStorage, true);
+		{
+			m_HasNearby = fluffy_profile_nearby();
+			Scan(pStorage, m_HasNearby ? NEARBY : DDNET);
+		}
 		m_Open = true;
 	}
 
@@ -86,7 +91,7 @@ struct CMenu
 		m_Open = false;
 	}
 
-	void Render(CUi *pUi, ITextRender *pText, IStorage *pStorage, IClient *pClient, bool AcceptKey)
+	void Render(CUi *pUi, ITextRender *pText, IStorage *pStorage, IClient *pClient, IInput *pInput, bool KeysEnabled)
 	{
 		pUi->MapScreen();
 		const CUIRect Screen = *pUi->Screen();
@@ -103,7 +108,7 @@ struct CMenu
 			pText->TextColor(Color);
 			pUi->DoLabel(&R, pValue, Size, Align, {.m_MaxWidth = R.w});
 		};
-		static CButtonContainer s_Buttons[8];
+		static CButtonContainer s_Buttons[9];
 		auto Button = [&](int Id, CUIRect R, const char *pTitle, bool Active = false) {
 			const bool Hot = pUi->MouseInside(&R);
 			R.Draw(Active ? (Hot ? Light : Blue) : ColorRGBA(.1f,.2f,.34f,Hot ? 1.f : .66f), IGraphics::CORNER_ALL, 7.f);
@@ -129,12 +134,26 @@ struct CMenu
 		{
 			if(!m_Confirm)
 			{
-				CUIRect DDNet, Folder;
-				Row(84,36).VSplitMid(&DDNet, &Folder, 12.f);
-				if(Button(0, DDNet, "DDNet  ·  CFG из AppData", m_DDNet))
-					Scan(pStorage, true);
-				if(Button(1, Folder, "Выбрать папку с ассетами и CFG", !m_DDNet))
-					Scan(pStorage, false);
+				CUIRect DDNet, Folder, Sources = Row(84,36);
+				if(m_HasNearby)
+				{
+					CUIRect Nearby;
+					Sources.VSplitRight(Sources.w * .30f, &Sources, &Nearby);
+					Sources.VSplitRight(8.f, &Sources, nullptr);
+					if(Button(8, Nearby, "completed best", m_Source == NEARBY))
+						Scan(pStorage, NEARBY);
+				}
+				Sources.VSplitMid(&DDNet, &Folder, 8.f);
+				if(Button(0, DDNet, "DDNet из AppData", m_Source == DDNET))
+					Scan(pStorage, DDNET);
+				if(Button(1, Folder, "Выбрать папку игры  [F]", m_Source == FOLDER) ||
+					(KeysEnabled && pInput->KeyPress(KEY_F)))
+				{
+					pUi->SetActiveItem(nullptr);
+					pInput->MouseModeAbsolute();
+					Scan(pStorage, FOLDER);
+					pInput->MouseModeRelative();
+				}
 			}
 			else
 				Label(Row(84,36), "Клиент закроется, перенесёт файлы и запустится снова.", 16, Gold);
@@ -166,11 +185,12 @@ struct CMenu
 					Label(Detail(199.f+j*22.f), m_Lines[2+m_First+j].c_str(), 14, Light);
 			}
 			else
-				Label(Detail(205), "Выберите папку старого клиента или его папку user.", 15, Light);
+				Label(Detail(205), "Выберите папку игры с файлом .exe или папку user.", 15, Light);
 			Label(Row(353,19), m_Confirm ? "Загружайте только свои CFG. Они могут содержать команды и пароли." :
 				"Заменяемые файлы сохранятся в резервной копии рядом с папкой user.", 13, Muted);
 			Label(Row(376,19), m_Confirm ? "Закройте другие копии игры перед переносом." :
-				"Позже перенос можно открыть в настройках обоих меню.", 13, Muted);
+				m_Source == DDNET ? "Для переноса ресурсов выберите папку игры с файлом .exe." :
+				"Берём настройки и ресурсы из user, data и самой папки игры.", 13, Muted);
 			const bool Back = Button(4, Left, m_Confirm ? "Назад" : m_Startup ? "Пропустить" : "Закрыть") || Escape;
 			const bool Apply = Ready && Button(m_Confirm ? 6 : 5, Right, m_Confirm ? "Перенести и перезапустить  [Y]" : "Далее  [Enter]", true);
 			if(Back)
@@ -178,7 +198,7 @@ struct CMenu
 				if(m_Confirm) m_Confirm = false;
 				else Close(pStorage, pClient);
 			}
-			else if(Ready && (Apply || (m_Confirm ? AcceptKey : Enter)))
+			else if(Ready && (Apply || (m_Confirm ? (KeysEnabled && pInput->KeyPress(KEY_Y)) : Enter)))
 			{
 				if(!m_Confirm) m_Confirm = true;
 				else if(fluffy_profile_approve()) pClient->Restart();

@@ -50,6 +50,7 @@
 #include <engine/shared/filecollection.h>
 #include <engine/shared/masterserver.h>
 #include <engine/shared/network.h>
+#include <engine/shared/profile_import.h>
 #include <engine/shared/packer.h>
 #include <engine/shared/protocol.h>
 #include <engine/shared/protocol7.h>
@@ -5003,9 +5004,6 @@ void EmscriptenCallbackQuitForce()
 		Upstream latency
 */
 
-extern "C" int fluffy_import_profile(int);
-extern "C" bool fluffy_profile_finish();
-
 #if defined(CONF_PLATFORM_MACOS)
 extern "C" int TWMain(int argc, const char **argv)
 #elif defined(CONF_PLATFORM_ANDROID)
@@ -5042,9 +5040,9 @@ int main(int argc, const char **argv)
 	CCmdlineFix CmdlineFix(&argc, &argv);
 #if defined(CONF_FAMILY_WINDOWS)
 	if(argc == 2 && str_comp(argv[1], "--import-profile") == 0)
-		return fluffy_import_profile(0);
+		return fluffy_import_profile(0, windows_pick_game_folder);
 	if(argc == 2 && str_comp(argv[1], "--import-ddnet-cfg") == 0)
-		return fluffy_import_profile(1);
+		return fluffy_import_profile(1, windows_pick_game_folder);
 #endif
 
 	std::vector<std::shared_ptr<ILogger>> vpLoggers;

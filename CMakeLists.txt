@@ -2641,6 +2641,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   network_stun.cpp
   packer.cpp
   packer.h
+  profile_import.h
   protocol.h
   protocol7.h
   protocol_ex.cpp

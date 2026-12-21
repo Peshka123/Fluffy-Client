@@ -11,6 +11,43 @@
 #include <shlobj.h> // SHChangeNotify
 #include <windows.h>
 
+// The client initializes COM on its main thread before opening the import menu.
+extern "C" int windows_pick_game_folder(wchar_t *pOutput, size_t Capacity)
+{
+	IFileOpenDialog *pDialog = nullptr;
+	HRESULT Result = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pDialog));
+	if(FAILED(Result))
+		return -1;
+	DWORD Options = 0;
+	Result = pDialog->GetOptions(&Options);
+	if(SUCCEEDED(Result))
+		Result = pDialog->SetOptions(Options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_DONTADDTORECENT);
+	pDialog->SetTitle(L"Выберите папку игры или папку user");
+	pDialog->SetOkButtonLabel(L"Выбрать папку");
+	if(SUCCEEDED(Result))
+		Result = pDialog->Show(GetActiveWindow());
+	IShellItem *pFolder = nullptr;
+	if(SUCCEEDED(Result))
+		Result = pDialog->GetResult(&pFolder);
+	if(SUCCEEDED(Result))
+	{
+		PWSTR pPath = nullptr;
+		Result = pFolder->GetDisplayName(SIGDN_FILESYSPATH, &pPath);
+		if(SUCCEEDED(Result))
+		{
+			const size_t Length = wcslen(pPath);
+			if(Length < Capacity)
+				wmemcpy(pOutput, pPath, Length + 1);
+			else
+				Result = HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+			CoTaskMemFree(pPath);
+		}
+		pFolder->Release();
+	}
+	pDialog->Release();
+	return SUCCEEDED(Result) ? 1 : Result == HRESULT_FROM_WIN32(ERROR_CANCELLED) ? 0 : -1;
+}
+
 std::string windows_format_system_message(unsigned long error)
 {
 	WCHAR *wide_message;

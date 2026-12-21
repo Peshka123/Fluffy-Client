@@ -1,8 +1,5 @@
 #pragma once
-#include <game/client/laser_data.h>
-#include <game/client/projectile_data.h>
-#include <array>
-#include <game/client/prediction/entities/projectile.h>
+#include "freeze_hazards.h"
 #include <future>
 #include <limits>
 
@@ -17,16 +14,21 @@ struct CCell
 };
 static_assert(sizeof(CCell)==12);
 extern "C" void fluffy_route(const CCell *, int, int, unsigned *);
-struct CBeam { vec2 m_A, m_B; bool m_Door; };
-struct CPlan
+struct CPlan : CHazards
 {
 	int m_Id=-1, m_Slot=-1, m_Tick=-1, m_Width=0, m_Height=0;
 	bool m_Started=false, m_Valid=false;
 	unsigned m_Signature=0;
 	std::vector<unsigned> m_Cost;
-	std::vector<CBeam> m_Beams;
-	std::array<std::vector<std::pair<vec2,vec2>>,20> m_Shots;
 	std::vector<int> m_Detours;
+	struct CStep
+	{
+		CNetObj_PlayerInput m_Input{};
+		vec2 m_From{}, m_Vel{};
+		int m_HookState=0, m_Jumped=0;
+	};
+	std::vector<CStep> m_Path;
+	int m_Next=0, m_PathTick=-1;
 	int m_LastProgress=-1;
 	float m_BestRemaining=1e9f;
 	std::future<std::vector<unsigned>> m_Pending;
@@ -40,10 +42,6 @@ static void Stop(const char *pReason)
 	Status=pReason;
 	Plan=CPlan{};
 }
-static bool Active(CGameWorld &World,int Team,int Number)
-{
-	return Number<=0 || Number>=(int)World.Switchers().size() || Team<0 || Team>=NUM_DDRACE_TEAMS || World.Switchers()[Number].m_aStatus[Team];
-}
 static bool Hazard(int T)
 {
 	return T==TILE_DEATH || T==TILE_FREEZE || T==TILE_DFREEZE || T==TILE_LFREEZE;
@@ -55,71 +53,6 @@ static bool Closed(CGameWorld &World,int Team,int Index)
 	C->GetDoorTile(Index,&D);
 	return (D.m_Index && Active(World,Team,D.m_Number)) ||
 		(Hazard(C->GetSwitchType(Index)) && Active(World,Team,C->GetSwitchNumber(Index)));
-}
-static float SegmentDistance(vec2 P,vec2 A,vec2 B)
-{
-	const vec2 Delta=B-A;
-	const float Den=dot(Delta,Delta);
-	return distance(P,A+Delta*(Den>0.f?std::clamp(dot(P-A,Delta)/Den,0.f,1.f):0.f));
-}
-// When anti-ping weapons is off the prediction world omits server projectiles.
-// Cache their swept paths once per tick, never once per candidate.
-static void ObserveShot(CGameClient *G, CGameWorld &World, const CSnapEntities &Ent, int Team)
-{
-	const auto &Item=Ent.m_Item;
-	if(World.GetEntity(Item.m_Id,CGameWorld::ENTTYPE_PROJECTILE))return;
-	const auto Shot=ExtractProjectileInfo(Item.m_Type,Item.m_pData,&World,Ent.m_pDataEx);
-	if(Shot.m_Owner==Plan.m_Id || !Active(World,Team,Shot.m_SwitchNumber) ||
-		Shot.m_TuneZone<0 || Shot.m_TuneZone>=TuneZone::NUM)return;
-	const auto *T=G->GetTuning(Shot.m_TuneZone);
-	float Curvature,Speed;
-	switch(Shot.m_Type)
-	{
-	case WEAPON_GUN: Curvature=T->m_GunCurvature;Speed=T->m_GunSpeed;break;
-	case WEAPON_GRENADE: Curvature=T->m_GrenadeCurvature;Speed=T->m_GrenadeSpeed;break;
-	case WEAPON_SHOTGUN: Curvature=T->m_ShotgunCurvature;Speed=T->m_ShotgunSpeed;break;
-	default:return;
-	}
-	const int64_t Age=int64_t(World.GameTick())-Shot.m_StartTick;
-	if(Age<0 || Age>World.GameTickSpeed()*30)return;
-	const float Step=1.f/World.GameTickSpeed();
-	vec2 A=CalcPos(Shot.m_StartPos,Shot.m_StartVel,Curvature,Speed,Age*Step);
-	for(size_t i=0;i<Plan.m_Shots.size();i++)
-	{
-		vec2 B=CalcPos(Shot.m_StartPos,Shot.m_StartVel,Curvature,Speed,(Age+i+1)*Step);
-		if(!std::isfinite(length(B-A)) || length(B-A)>512.f)break;
-		vec2 Hit;
-		const bool Wall=World.Collision()->IntersectLine(A,B,&Hit,nullptr)!=0;
-		Plan.m_Shots[i].emplace_back(A,Wall?Hit:B);
-		if(Wall)break;
-		A=B;
-	}
-}
-static unsigned ReadBeams(CGameClient *G,CGameWorld &World,int Team)
-{
-	Plan.m_Beams.clear();
-	for(auto &Shots:Plan.m_Shots)Shots.clear();
-	unsigned Hash=2166136261u;
-	auto Mix=[&](int V){Hash=(Hash^unsigned(V))*16777619u;};
-	Mix(Team);
-	for(int i=1;i<(int)World.Switchers().size();i++)Mix(Active(World,Team,i));
-	for(const auto &Ent:G->SnapEntities())
-	{
-		const auto &Item=Ent.m_Item;
-		if(Item.m_Type==NETOBJTYPE_PROJECTILE || Item.m_Type==NETOBJTYPE_DDRACEPROJECTILE || Item.m_Type==NETOBJTYPE_DDNETPROJECTILE)
-		{
-			ObserveShot(G,World,Ent,Team);
-			continue;
-		}
-		if(Item.m_Type!=NETOBJTYPE_LASER && Item.m_Type!=NETOBJTYPE_DDNETLASER)continue;
-		const auto Data=ExtractLaserInfo(Item.m_Type,Item.m_pData,&World,Ent.m_pDataEx);
-		if((Data.m_Type!=LASERTYPE_DOOR && Data.m_Type!=LASERTYPE_FREEZE) ||
-			!Active(World,Team,Data.m_SwitchNumber))continue;
-		const bool Door=Data.m_Type==LASERTYPE_DOOR;
-		Plan.m_Beams.push_back({Data.m_From,Data.m_To,Door});
-		if(Door){Mix(Item.m_Id);Mix(round_to_int(Data.m_To.x));Mix(round_to_int(Data.m_To.y));}
-	}
-	return Hash;
 }
 static bool Touches(CCollision *C,vec2 Pos,int Tile)
 {
@@ -171,6 +104,7 @@ static void Build(CGameWorld &World,int Team,unsigned Hash)
 	// Repeated stalls are evidence that an apparently short branch is slow.
 	for(int Index:Plan.m_Detours)
 		if(Index>=0 && Index<W*H)Cells[Index].m_Delay+=1800;
+	Plan.m_Path.clear();
 	Plan.m_BestRemaining=1e9f;
 	Plan.m_LastProgress=World.GameTick();
 	Plan.m_Signature=Hash;
@@ -208,9 +142,9 @@ static float Remaining(CCollision *C,vec2 P,vec2 &Dir)
 static bool Threat(CGameWorld &W,int Id,int Team,vec2 Pos,int Step)
 {
 	for(const auto &Shot:Plan.m_Shots[Step])
-		if(SegmentDistance(Pos,Shot.first,Shot.second)<18.f)return true;
+		if(SegmentDistance(Pos,Shot.first,Shot.second)<32.f)return true;
 	for(const auto &B:Plan.m_Beams)
-		if(SegmentDistance(Pos,B.m_A,B.m_B)<(B.m_Door?14.f:17.f))return true;
+		if(SegmentDistance(Pos,B.m_A,B.m_B)<(B.m_Door?14.f:29.f))return true;
 	for(auto *p=W.FindFirst(CGameWorld::ENTTYPE_PROJECTILE);p;p=p->TypeNext())
 	{
 		auto *Shot=static_cast<CProjectile *>(p);
@@ -224,6 +158,7 @@ static bool Threat(CGameWorld &W,int Id,int Team,vec2 Pos,int Step)
 		if(distance(Pos,p->m_Pos)<20.f)return true;
 	return false;
 }
+#include "runner_search.h"
 static void Decide(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &Raw)
 {
 	auto *C=World.Collision();
@@ -247,6 +182,7 @@ static void Decide(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 		Status="Пересчёт обхода";
 		return;
 	}
+	if(Search(World,Chr,Raw,Initial))return;
 	const int Forward=Guide.x>.08f?1:(Guide.x<-.08f?-1:0);
 	const float Speed=length(Core->m_Vel);
 	const int Horizon=std::clamp(12+int(Speed*.3f),12,20);
@@ -364,7 +300,7 @@ static bool Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		Plan.m_Tick=Tick;
 		auto *C=World.Collision();
 		const vec2 Pos=Chr->Core()->m_Pos;
-		const unsigned Hash=ReadBeams(G,World,Chr->Team());
+		const unsigned Hash=ReadBeams(Plan,Id,G,World,Chr->Team());
 		if(Plan.m_Pending.valid())
 		{
 			if(Plan.m_Pending.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return false;

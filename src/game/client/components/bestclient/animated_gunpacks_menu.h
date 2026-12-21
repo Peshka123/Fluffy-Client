@@ -182,7 +182,7 @@ if(Section>=5)
 		Card.HSplitTop(32,&Row,&Card);ToggleOption(&Main,Row,"Защита от фриза",g_Config.m_FcAvoidFreeze);
 		Card.HSplitTop(32,&Row,&Card);ToggleOption(&Ad,Row,"Автоматические A/D",g_Config.m_FcAvoidAd);
 		Card.HSplitTop(32,&Row,&Card);ToggleOption(&Hook,Row,"Спасательный хук",g_Config.m_FcRescueHook);
-		LineText(g_Config.m_FcAvoidFreeze?"Защита может отпустить опасный хук.":"Защита выключена. A/D и хук не сработают.",12.f,Gold,32);
+		LineText(g_Config.m_FcAvoidFreeze?"Ты выбираешь путь. Помощь срабатывает при угрозе фриза.":"Защита выключена. A/D и хук не сработают.",12.f,Gold,32);
 		Card.HSplitTop(27,&Row,&Card);
 		if(FlatButton(&Cancel,Row,"Назад",false))Section=PreviousSection;
 	}

@@ -5,6 +5,7 @@
 
 #include "menus.h"
 #include "bestclient/atlas_transition.h"
+#include "bestclient/menu_choice.h"
 
 // bestclient
 #include <game/client/components/bestclient/menu_media_background.h>
@@ -1023,14 +1024,16 @@ void CMenus::OnInit()
 			dbg_msg("fluffy-crash-cycle", "preview loaded for %s", Info.m_aMap);
 		}, this, "Private regression test: load local preview");
 #endif
+	FluffyMenu::Load(Storage());
 	if(g_Config.m_ClShowWelcome)
 	{
 		m_Popup = POPUP_LANGUAGE;
 		m_CreateDefaultFavoriteCommunities = true;
 	}
 	// bestclient
-	else if(g_Config.m_BcShowStylePicker)
+	if(FluffyMenu::g_Mode == FluffyMenu::EMode::ASK)
 	{
+		m_WelcomeAfterMenuChoice = m_Popup == POPUP_LANGUAGE;
 		m_Popup = POPUP_STYLE_PICKER;
 	}
 	// bestclient
@@ -1427,7 +1430,10 @@ void CMenus::Render()
 		(ClientState == IClient::STATE_OFFLINE && !g_Config.m_BcMenuMediaBackground)))
 	{
 		Ui()->MapScreen();
-		FluffyNight(Graphics(), *Ui()->Screen(), g_Config.m_FcAtlasAnimations ? Client()->LocalTime() : 0.f);
+		if(FluffyMenu::Simple() || m_Popup == POPUP_STYLE_PICKER)
+			Ui()->Screen()->Draw(ColorRGBA(.018f, .036f, .073f, .97f), 0, 0.f);
+		else
+			FluffyNight(Graphics(), *Ui()->Screen(), g_Config.m_FcAtlasAnimations ? Client()->LocalTime() : 0.f);
 	}
 	CUIRect Screen = *Ui()->Screen();
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK || m_Popup != POPUP_NONE)
@@ -1701,7 +1707,8 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	// bestclient
 	else if(m_Popup == POPUP_STYLE_PICKER)
 	{
-		pTitle = Localize("Choose UI style");
+		pTitle = "Выберите меню Fluffy";
+		BgColor = ColorRGBA(.026f, .049f, .10f, .99f);
 		TopAlign = true;
 	}
 	// bestclient
@@ -1714,7 +1721,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	}
 	else if(m_Popup == POPUP_STYLE_PICKER) // bestclient
 	{
-		const float PopupW = std::min(Screen.w - 120.0f, 900.0f);
+		const float PopupW = std::min(Screen.w - 32.0f, 690.0f);
 		const float PopupH = 320.0f;
 		Box.x = Screen.x + (Screen.w - PopupW) * 0.5f;
 		Box.y = Screen.y + (Screen.h - PopupH) * 0.5f;
@@ -2930,7 +2937,7 @@ void CMenus::OnRender()
 
 	{
 		const BestClientUiTheme::CMenuThemeScope MenuThemeScope(IsActive() || Client()->State() == IClient::STATE_DEMOPLAYBACK);
-        const BestClientUiTheme::CAtlasScope GothicSettingsScope(IsActive() && m_MenuPage==PAGE_SETTINGS && !m_ShowStart);
+        const BestClientUiTheme::CAtlasScope GothicSettingsScope(!FluffyMenu::Simple() && IsActive() && m_MenuPage==PAGE_SETTINGS && !m_ShowStart);
 
 		Ui()->Update();
 
@@ -2952,7 +2959,7 @@ void CMenus::OnRender()
 		if(IsActive())
 		{
 			Ui()->RenderBackButton();
-			if(g_Config.m_FcAtlasAnimations && !ShowAspectConfirmOverlay)
+			if(!FluffyMenu::Simple() && m_Popup != POPUP_STYLE_PICKER && g_Config.m_FcAtlasAnimations && !ShowAspectConfirmOverlay)
 			{
 				Ui()->MapScreen();
 				FluffyPointer(Graphics(), Ui()->MousePos(), Client()->LocalTime(), Ui()->MouseButtonClicked(0));

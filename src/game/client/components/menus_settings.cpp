@@ -86,7 +86,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupSettingsCountrySelection(void *pConte
 
 void CMenus::RenderSettings(CUIRect MainView)
 {
-    BestClientUiTheme::CAtlasScope AtlasScope;
+    BestClientUiTheme::CAtlasScope AtlasScope(!FluffyMenu::Simple());
     BestClientSettingsSearch::Update(Client()->RenderFrameTime());
     if(RenderAtlasShell(MainView)) return;
 

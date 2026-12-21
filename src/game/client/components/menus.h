@@ -240,6 +240,7 @@ protected:
 	CJoinTutorial m_JoinTutorial;
 
 	bool m_CreateDefaultFavoriteCommunities = false;
+	bool m_WelcomeAfterMenuChoice = false;
 	bool m_ForceRefreshLanPage = false;
 
 	char m_aNextServer[256];

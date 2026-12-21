@@ -1,6 +1,7 @@
 /* Copyright © 2026 BestProject Team */
 #include <engine/shared/config.h>
 #include <engine/storage.h>
+#include <engine/warning.h>
 #include <engine/textrender.h>
 #include <engine/font_icons.h>
 #include <engine/graphics.h>
@@ -15,6 +16,7 @@
 
 #include <cstdlib>
 #include "inputs.h"
+#include "menu_choice.h"
 
 #include <game/client/bc_menu_badges.h>
 #include <game/client/bc_ui_animations.h>
@@ -85,175 +87,97 @@ void CMenus::CloseBestClientFun()
 
 void CMenus::FinishWelcomeToStylePicker()
 {
-	m_Popup = g_Config.m_BcShowStylePicker ? POPUP_STYLE_PICKER : POPUP_NONE;
+	m_Popup = POPUP_NONE;
 }
 
 void CMenus::RenderPopupStylePicker(CUIRect Box)
 {
-	CUIRect Buttons, Left, Right, Label, Row, Content, Tabs;
-	Box.HSplitBottom(8.0f, &Box, nullptr);
-	Box.HSplitBottom(28.0f, &Box, &Buttons);
-	Box.HSplitBottom(8.0f, &Box, nullptr);
-	Box.VMargin(16.0f, &Box);
-	Buttons.VMargin(40.0f, &Buttons);
-
-	Box.VSplitMid(&Left, &Right, 16.0f);
-
-	const int SavedStyle = g_Config.m_BcMenuUiStyle;
-	const int SavedCheckbox = g_Config.m_BcMenuUiNewCheckbox;
-	const int SavedScrollbar = g_Config.m_BcMenuUiNewScrollbar;
-	const int SavedColorPicker = g_Config.m_BcMenuUiNewColorPicker;
-	const int SavedTabOption = g_Config.m_BcMenuUiNewTabOption;
-	const int SavedTabSide = g_Config.m_BcMenuUiTabSide;
-	const int SavedBetterFont = g_Config.m_BcMenuUiBetterFont;
-
-	static int s_LegacyCheck = 1;
-	static int s_NewCheck = 1;
-	static float s_LegacyScroll = 0.35f;
-	static float s_NewScroll = 0.65f;
-	static unsigned s_LegacyColor = 0xE4A046AFU;
-	static unsigned s_NewColor = 0xE4A046AFU;
-	static CButtonContainer s_LegacyColorReset;
-	static CButtonContainer s_NewColorReset;
-	static CButtonContainer s_LegacyTabGeneral;
-	static CButtonContainer s_LegacyTabAssets;
-	static CButtonContainer s_LegacyTabTee;
-	static CButtonContainer s_LegacyTabBestClient;
-	static CButtonContainer s_NewTabDdnet;
-	static CButtonContainer s_NewTabTclient;
-	static CButtonContainer s_NewTabBestClient;
-	static int s_LegacyTab = 0;
-	static int s_NewTab = 2;
-
-	const auto ApplyPreviewStyle = [&](bool BetterSide) {
-		g_Config.m_BcMenuUiStyle = BetterSide ? 1 : 0;
-		g_Config.m_BcMenuUiNewCheckbox = 1;
-		g_Config.m_BcMenuUiNewScrollbar = 1;
-		g_Config.m_BcMenuUiNewColorPicker = BetterSide ? 1 : 0;
-		g_Config.m_BcMenuUiNewTabOption = BetterSide ? 1 : 0;
-		g_Config.m_BcMenuUiTabSide = 1;
-		g_Config.m_BcMenuUiBetterFont = BetterSide ? 1 : 0;
-		if(BetterSide)
-			TextRender()->SetCustomFace(BESTCLIENT_BETTER_FONT_FACE);
-		else
-			TextRender()->SetCustomFace("DejaVu Sans");
+	Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE);
+	const ColorRGBA Original = TextRender()->GetTextColor();
+	const ColorRGBA White(.95f, .97f, 1.f, 1.f);
+	const ColorRGBA Muted(.69f, .78f, .9f, 1.f);
+	auto Caption = [&](CUIRect R, const char *pText, float Size, ColorRGBA Color) {
+		TextRender()->TextColor(Color);
+		Ui()->DoLabel(&R, pText, Size, TEXTALIGN_MC, {.m_MaxWidth = R.w});
 	};
+	CUIRect Cards[2], Footer;
+	Box.VMargin(16.f, &Box);
+	Box.HSplitBottom(40.f, &Box, &Footer);
+	Box.VSplitMid(&Cards[0], &Cards[1], 14.f);
+	Caption(Footer, "Стиль можно сменить в настройках. Бинды и значения сохранятся.", 13.f, Muted);
 
-	const auto DrawSide = [&](CUIRect Panel, bool BetterSide, int *pCheck, float *pScroll, unsigned *pColor, CButtonContainer *pColorReset, const char *pTitle) {
-		Panel.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.35f), IGraphics::CORNER_ALL, 10.0f);
-		Panel.Margin(10.0f, &Panel);
-
-		ApplyPreviewStyle(BetterSide);
-
-		Panel.HSplitTop(20.0f, &Label, &Panel);
-		Ui()->DoLabel(&Label, pTitle, 18.0f, TEXTALIGN_MC);
-		Panel.HSplitTop(8.0f, nullptr, &Panel);
-
-		Panel.VSplitRight(100.0f, &Content, &Tabs);
-		Content.VSplitRight(8.0f, &Content, nullptr);
-
-		if(BetterSide)
+	static CButtonContainer s_Buttons[2];
+	for(int i = 0; i < 2; ++i)
+	{
+		const bool Gothic = i == 1;
+		const CUIRect Card = Cards[i];
+		const bool Hover = Ui()->MouseInside(&Card);
+		const ColorRGBA Accent = Gothic ? ColorRGBA(1.f,.8f,.53f,1.f) : ColorRGBA(.42f,.83f,1.f,1.f);
+		const ColorRGBA Ink = Gothic ? ColorRGBA(.095f,.065f,.165f,1.f) : ColorRGBA(.045f,.105f,.18f,1.f);
+		Card.Draw(Hover ? Accent : ColorRGBA(.18f,.24f,.36f,1.f), IGraphics::CORNER_ALL, 12.f);
+		CUIRect Inner;
+		Card.Margin(Hover ? 2.f : 1.f, &Inner);
+		Inner.Draw(Ink, IGraphics::CORNER_ALL, 11.f);
+		const float X = Card.x + Card.w / 2.f, Y = Card.y + 62.f;
+		if(Gothic)
 		{
-			Tabs.HSplitTop(26.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_NewTabDdnet, BcLocalize("DDNet"), s_NewTab == 0, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 10.0f))
-				s_NewTab = 0;
-			Tabs.HSplitTop(8.0f, nullptr, &Tabs);
-			Tabs.HSplitTop(26.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_NewTabTclient, "TClient", s_NewTab == 1, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 10.0f))
-				s_NewTab = 1;
-			Tabs.HSplitTop(8.0f, nullptr, &Tabs);
-			Tabs.HSplitTop(26.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_NewTabBestClient, BcLocalize("Fluffy client"), s_NewTab == 2, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 10.0f))
-				s_NewTab = 2;
+			Graphics()->TextureClear();
+			Graphics()->LinesBegin();
+			Graphics()->SetColor(Accent);
+			for(int Ring = 0; Ring < 3; ++Ring)
+			{
+				auto Point = [&](int Step) {
+					const float A = Step * pi / 48.f;
+					return vec2(X + (Ring == 0 ? 41.f : 62.f) * std::cos(A),
+						Y + (Ring == 1 ? 21.f : 42.f) * std::sin(A));
+				};
+				for(int j = 0; j < 96; ++j)
+				{
+					const vec2 A = Point(j), B = Point(j + 1);
+					IGraphics::CLineItem Line(A.x, A.y, B.x, B.y);
+					Graphics()->LinesDraw(&Line, 1);
+				}
+			}
+			Graphics()->LinesEnd();
+			for(int j = 0; j < 14; ++j)
+			{
+				const float A = j * pi / 7.f;
+				CUIRect Seal{X + 62.f * std::cos(A) - 4.f, Y + 42.f * std::sin(A) - 4.f, 8.f, 8.f};
+				Seal.Draw(Accent, IGraphics::CORNER_ALL, 4.f);
+			}
+			CUIRect{X-1.6f,Y-15.f,3.2f,32.f}.Draw(White,0,0);
+			CUIRect{X-10.f,Y-6.f,20.f,3.2f}.Draw(White,0,0);
 		}
 		else
 		{
-			Tabs.HSplitTop(22.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_LegacyTabGeneral, BcLocalize("General"), s_LegacyTab == 0, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
-				s_LegacyTab = 0;
-			Tabs.HSplitTop(4.0f, nullptr, &Tabs);
-			Tabs.HSplitTop(22.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_LegacyTabAssets, BcLocalize("Assets"), s_LegacyTab == 1, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
-				s_LegacyTab = 1;
-			Tabs.HSplitTop(4.0f, nullptr, &Tabs);
-			Tabs.HSplitTop(22.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_LegacyTabTee, BcLocalize("Tee"), s_LegacyTab == 2, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
-				s_LegacyTab = 2;
-			Tabs.HSplitTop(4.0f, nullptr, &Tabs);
-			Tabs.HSplitTop(22.0f, &Row, &Tabs);
-			if(DoButton_MenuTab(&s_LegacyTabBestClient, BcLocalize("Fluffy client"), s_LegacyTab == 3, &Row, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
-				s_LegacyTab = 3;
+			CUIRect{X-72.f,Y-40.f,144.f,80.f}.Draw(ColorRGBA(.08f,.18f,.29f,1.f),IGraphics::CORNER_ALL,6.f);
+			for(int j = 0; j < 5; ++j)
+				CUIRect{X-64.f,Y-31.f+j*14.f,37.f,7.f}.Draw(j == 1 ? Accent : Muted, IGraphics::CORNER_ALL, 3.f);
+			for(int j = 0; j < 3; ++j)
+			{
+				const float Top = Y - 23.f + j * 23.f;
+				CUIRect{X-13.f,Top,73.f,3.f}.Draw(Muted,IGraphics::CORNER_ALL,1.5f);
+				CUIRect{X+3.f+(j*29)%44,Top-4.f,11.f,11.f}.Draw(Accent,IGraphics::CORNER_ALL,5.5f);
+			}
 		}
-
-		Content.HSplitTop(22.0f, &Row, &Content);
-		if(DoButton_CheckBox(pCheck, BcLocalize("Checkbox"), *pCheck, &Row))
-			*pCheck ^= 1;
-
-		Content.HSplitTop(6.0f, nullptr, &Content);
-		Content.HSplitTop(18.0f, &Row, &Content);
-		Ui()->DoLabel(&Row, BcLocalize("Sample text Aa"), 16.0f, TEXTALIGN_ML);
-
-		Content.HSplitTop(6.0f, nullptr, &Content);
-		Content.HSplitTop(16.0f, &Row, &Content);
-		*pScroll = Ui()->DoScrollbarH(pScroll, &Row, *pScroll);
-
-		Content.HSplitTop(6.0f, nullptr, &Content);
-		DoLine_ColorPicker(pColorReset, 25.0f, 13.0f, 0.0f, &Content, BcLocalize("Color"), pColor, color_cast<ColorRGBA>(ColorHSLA(0xE4A046AFU, true)), false, nullptr, true);
-	};
-
-	DrawSide(Left, false, &s_LegacyCheck, &s_LegacyScroll, &s_LegacyColor, &s_LegacyColorReset, BcLocalize("Legacy"));
-	DrawSide(Right, true, &s_NewCheck, &s_NewScroll, &s_NewColor, &s_NewColorReset, BcLocalize("Better UI"));
-
-	g_Config.m_BcMenuUiStyle = SavedStyle;
-	g_Config.m_BcMenuUiNewCheckbox = SavedCheckbox;
-	g_Config.m_BcMenuUiNewScrollbar = SavedScrollbar;
-	g_Config.m_BcMenuUiNewColorPicker = SavedColorPicker;
-	g_Config.m_BcMenuUiNewTabOption = SavedTabOption;
-	g_Config.m_BcMenuUiTabSide = SavedTabSide;
-	g_Config.m_BcMenuUiBetterFont = SavedBetterFont;
-	BestClientApplyMenuFont(TextRender());
-
-	if(Ui()->IsPopupOpen(&m_ColorPickerPopupContext))
-	{
-		if(m_ColorPickerPopupContext.m_pHslaColor == &s_LegacyColor)
+		Caption({Card.x, Card.y+116.f, Card.w, 24.f}, Gothic ? "Готик Аркана" : "Упрощённое меню", 19.f, White);
+		Caption({Card.x, Card.y+144.f, Card.w, 18.f}, Gothic ? "Созвездие раскрывающихся узлов" : "Список разделов без анимаций", 13.f, Muted);
+		CUIRect Button{Card.x+16.f, Card.y+Card.h-50.f, Card.w-32.f, 35.f};
+		Button.Draw(Accent, IGraphics::CORNER_ALL, 7.f);
+		Caption(Button, Gothic ? "2    Выбрать Аркану" : "1    Выбрать простое", 14.f, Ink);
+		if(Ui()->DoButtonLogic(&s_Buttons[i], 0, &Card, BUTTONFLAG_LEFT) ||
+			(!GameClient()->m_GameConsole.IsActive() && Input()->KeyPress(Gothic ? KEY_2 : KEY_1)))
 		{
-			g_Config.m_BcMenuUiStyle = 0;
-			g_Config.m_BcMenuUiNewColorPicker = 0;
+			if(!FluffyMenu::Select(Storage(), Gothic ? FluffyMenu::EMode::GOTHIC : FluffyMenu::EMode::SIMPLE))
+				Client()->AddWarning(SWarning("Fluffy", "Не удалось сохранить стиль меню. Проверьте права на папку user."));
+			g_Config.m_BcShowStylePicker = 0;
+			Ui()->SetActiveItem(nullptr);
+			m_Popup = m_WelcomeAfterMenuChoice ? POPUP_LANGUAGE : POPUP_NONE;
+			m_WelcomeAfterMenuChoice = false;
+			break;
 		}
-		else if(m_ColorPickerPopupContext.m_pHslaColor == &s_NewColor)
-		{
-			g_Config.m_BcMenuUiStyle = 1;
-			g_Config.m_BcMenuUiNewColorPicker = 1;
-		}
 	}
-
-	CUIRect LegacyBtn, NewBtn;
-	Buttons.VSplitMid(&LegacyBtn, &NewBtn, 20.0f);
-	static CButtonContainer s_LegacyButton;
-	static CButtonContainer s_NewButton;
-	if(DoButton_Menu(&s_LegacyButton, BcLocalize("Choose Legacy"), 0, &LegacyBtn))
-	{
-		g_Config.m_BcMenuUiStyle = 0;
-		g_Config.m_BcMenuUiBetterFont = 0;
-		g_Config.m_BcShowStylePicker = 0;
-		Ui()->ClosePopupMenus();
-		BestClientRefreshMenuFont(GameClient());
-		m_Popup = POPUP_NONE;
-	}
-	if(DoButton_Menu(&s_NewButton, BcLocalize("Choose Better UI"), 0, &NewBtn))
-	{
-		g_Config.m_BcMenuUiStyle = 1;
-		g_Config.m_BcMenuUiNewCheckbox = 1;
-		g_Config.m_BcMenuUiNewScrollbar = 1;
-		g_Config.m_BcMenuUiNewColorPicker = 1;
-		g_Config.m_BcMenuUiNewTabOption = 1;
-		g_Config.m_BcMenuUiTabSide = 1;
-		g_Config.m_BcMenuUiBetterFont = 1;
-		g_Config.m_BcShowStylePicker = 0;
-		Ui()->ClosePopupMenus();
-		BestClientRefreshMenuFont(GameClient());
-		m_Popup = POPUP_NONE;
-	}
+	TextRender()->TextColor(Original);
 }
 
 static unsigned BcUiThemeParseHex(const char *pValue)

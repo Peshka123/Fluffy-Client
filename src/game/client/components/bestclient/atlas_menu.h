@@ -3,6 +3,8 @@
 #ifndef GAME_CLIENT_COMPONENTS_BESTCLIENT_ATLAS_MENU_H
 #define GAME_CLIENT_COMPONENTS_BESTCLIENT_ATLAS_MENU_H
 #include "atlas_transition.h"
+#include "menu_choice.h"
+#include <engine/warning.h>
 #include "pet_message.h"
 #include "tee_tails.h"
 #include <game/client/animstate.h>
@@ -21,12 +23,14 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
         "Assets","TClient","Input profiles","Profiles","Configs","Credits","Fluffy Client"};
     const CUIRect Whole = MainView;
     const float Now = Client()->LocalTime();
+    const bool Simple = FluffyMenu::Simple();
+    const bool Requested = FluffyAtlas::ExternalRequest();
     FluffyAtlas::ExternalRequest()=false;
     const int CurrentPage=g_Config.m_UiSettingsPage==SETTINGS_LANGUAGE?SETTINGS_GENERAL:g_Config.m_UiSettingsPage==SETTINGS_PLAYER?SETTINGS_TEE:g_Config.m_UiSettingsPage;
     static int s_LastNativePage=-1;
-    if(s_State.ContentVisible() && CurrentPage != s_LastNativePage)
+    if(!Requested && ((s_State.ContentVisible() && CurrentPage != s_LastNativePage) || (Simple && !s_State.m_Open)))
         for(int i=0;i<FluffyAtlas::SEAL_COUNT;++i)
-            if(CurrentPage==Pages[i] && i!=s_State.m_Selected) {s_State.Select(i);break;}
+            if(CurrentPage==Pages[i] && (!s_State.m_Open || i!=s_State.m_Selected)) {s_State.Select(i);break;}
     s_LastNativePage=CurrentPage;
     const auto ReturnToNodes = [&]() {
         Ui()->SetActiveItem(nullptr);
@@ -35,10 +39,11 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
     const auto NavigationPressed = [&](const CUIRect &Rect) {
         return !Ui()->IsPopupOpen() && Ui()->MouseInside(&Rect) && Ui()->MouseButtonClicked(0);
     };
-    if(s_State.m_Open && !Ui()->IsPopupOpen() && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+    if(!Simple && s_State.m_Open && !Ui()->IsPopupOpen() && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
         ReturnToNodes();
+    if(Simple) s_State.m_SoundEvent = 0;
     if(s_State.m_SoundEvent) {PlayAtlasSound(s_State.m_SoundEvent);s_State.m_SoundEvent=0;}
-    const bool Animate = g_Config.m_FcAtlasAnimations != 0;
+    const bool Animate = !Simple && g_Config.m_FcAtlasAnimations != 0;
     s_State.Advance(Client()->RenderFrameTime(),Animate);
     float P = s_State.Eased();
     const bool Compact = Graphics()->ScreenWidth() < 1100;
@@ -121,19 +126,92 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
         default: G(0,-1,0,.4f);G(0,.8f,0,1);Circle(C,R,R,Color,0,24);break;
         }
     };
-    Whole.Draw(ColorRGBA(.014f,.011f,.045f,.32f),IGraphics::CORNER_ALL,10.f);
-    for(int i=0;i<58;++i) {
-        const float X=Whole.x+15.f+std::fmod(i*173.37f,Whole.w-30.f),Y=Whole.y+48.f+std::fmod(i*79.73f,Whole.h-63.f);
-        const float A=.08f+.09f*(.5f+.5f*std::sin(i*1.2f+(Animate?Now*.2f:0.f)));
-        CUIRect Star{X,Y,1.f+(i%3==0),1.f+(i%3==0)};Star.Draw(ColorRGBA(.7f,.72f,.68f,A),0,0.f);
-    }
-    CUIRect Back{Whole.x+12.f,Whole.y+11.f,148.f,27.f};
+    auto Choose=[&](int Index) {
+        s_State.Select(Index);
+        if(Pages[Index]>=0) g_Config.m_UiSettingsPage=Pages[Index];
+        if(Index==9) SetBestClientSettingsTab(1);
+        Ui()->SetActiveItem(nullptr);
+    };
     auto FlatButton=[&](CButtonContainer *pId,CUIRect R,const char *pText,bool Active) {
         const bool Hot=Ui()->MouseInside(&R) || Ui()->ActiveItem()==pId;
         R.Draw(Hot?ColorRGBA(.13f,.08f,.17f,.95f):ColorRGBA(.035f,.025f,.045f,.95f),0,0);
         Border(R,Hot?Cold:ColorRGBA(.68f,.61f,.65f,.5f));Label(R,pText,12.f,Active?Cold:ColorRGBA(.87f,.88f,.85f,1.f));
         return NavigationPressed(R);
     };
+    const auto RenderFluffyPanel = [&](CUIRect Panel) -> bool {
+        #include "animated_gunpacks_menu.h"
+        return true;
+    };
+    const auto SwitchStyle = [&]() {
+        Ui()->SetActiveItem(nullptr);
+        if(!FluffyMenu::Select(Storage(), Simple ? FluffyMenu::EMode::GOTHIC : FluffyMenu::EMode::SIMPLE))
+            Client()->AddWarning(SWarning("Fluffy", "Не удалось сохранить стиль меню. Проверьте права на папку user."));
+        s_State.Return();
+        s_State.Advance(0.f, false);
+        s_State.m_SoundEvent = 0;
+        if(FluffyPet::SettingsPage() >= 5) FluffyPet::SettingsPage() = 0;
+        TextRender()->TextColor(OldText);
+        TextRender()->TextOutlineColor(OldOutline);
+    };
+    static CButtonContainer s_Style;
+    if(Simple)
+    {
+        const char *Labels[] = {"Общие", "Tee", "Оформление", "Управление", "Графика", "Звук", "DDNet",
+            "Ассеты", "TClient", "Инпуты", "Профили", "Конфиги", "Авторы", "Fluffy Client"};
+        if(!s_State.m_Open) Choose(0);
+        CUIRect Sidebar, Body, Search, Style;
+        Whole.VSplitLeft(std::clamp(Whole.w * .17f, 122.f, 158.f), &Sidebar, &Body);
+        Body.VSplitLeft(8.f, nullptr, &Body);
+        Sidebar.Draw(ColorRGBA(.045f,.084f,.15f,.98f), IGraphics::CORNER_ALL, 9.f);
+        Body.Draw(ColorRGBA(.045f,.081f,.14f,.95f), IGraphics::CORNER_ALL, 9.f);
+        Sidebar.Margin(6.f, &Sidebar);
+        Sidebar.HSplitTop(42.f, &Search, &Sidebar);
+        Style = Search;
+        Style.VSplitRight(42.f, &Style, &Search);
+        Label(Style, "Разделы", 14.f, Cold);
+        BestClientSettingsSearch::RenderCornerButton(this, Ui(), GameClient(), Input(), Search, true);
+        Sidebar.HSplitBottom(34.f, &Sidebar, &Style);
+        const float Height = Sidebar.h / FluffyAtlas::SEAL_COUNT;
+        for(int i = 0; i < FluffyAtlas::SEAL_COUNT; ++i)
+        {
+            CUIRect Row{Sidebar.x, Sidebar.y + Height * i, Sidebar.w, Height - 2.f};
+            const bool Active = s_State.m_Selected == i;
+            if(Active || Ui()->MouseInside(&Row))
+                Row.Draw(ColorRGBA(.12f,.46f,.71f,Active ? .74f : .28f), IGraphics::CORNER_ALL, 5.f);
+            if(NavigationPressed(Row)) Choose(i);
+            Row.VMargin(10.f, &Row);
+            Label(Row, Labels[i], 13.f, Active ? ColorRGBA(1,1,1,1) : ColorRGBA(.79f,.87f,.95f,1.f), TEXTALIGN_ML);
+        }
+        Style.HSplitTop(5.f, nullptr, &Style);
+        if(FlatButton(&s_Style, Style, "Готик Аркана", false))
+        {
+            SwitchStyle();
+            return true;
+        }
+        s_State.Advance(0.f, false);
+        s_State.m_SoundEvent = 0;
+        TextRender()->TextColor(OldText);
+        TextRender()->TextOutlineColor(OldOutline);
+        if(s_State.m_Selected == 13)
+        {
+            CUIRect Title{Body.x+16.f, Body.y+12.f, Body.w-32.f, 32.f};
+            Label(Title, "Fluffy Client", 19.f, Cold, TEXTALIGN_ML);
+            TextRender()->TextColor(OldText);
+            return RenderFluffyPanel(Body);
+        }
+        if(FluffyPet::SettingsPage() >= 5) FluffyPet::SettingsPage() = 0;
+        g_Config.m_UiSettingsPage = Pages[s_State.m_Selected];
+        s_LastNativePage = g_Config.m_UiSettingsPage;
+        Body.Margin(10.f, &MainView);
+        return false;
+    }
+    Whole.Draw(ColorRGBA(.014f,.011f,.045f,.32f),IGraphics::CORNER_ALL,10.f);
+    for(int i=0;i<58;++i) {
+        const float X=Whole.x+15.f+std::fmod(i*173.37f,Whole.w-30.f),Y=Whole.y+48.f+std::fmod(i*79.73f,Whole.h-63.f);
+        const float A=.08f+.09f*(.5f+.5f*std::sin(i*1.2f+(Animate?Now*.2f:0.f)));
+        CUIRect Star{X,Y,1.f+(i%3==0),1.f+(i%3==0)};Star.Draw(ColorRGBA(.7f,.72f,.68f,A),0,0.f);
+    }
+    CUIRect Back{Whole.x+12.f,Whole.y+11.f,Whole.w < 700.f ? 100.f : 148.f,27.f};
     FlatButton(&s_Back,Back,"Fluffy / Nodes",!s_State.m_Open);
     if(NavigationPressed(Back)) ReturnToNodes();
     CUIRect Motion{Whole.x+Whole.w-164.f,Whole.y+11.f,152.f,27.f};
@@ -154,9 +232,12 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
     Label(Gain,GainText,11.f,ColorRGBA(1,1,1,1));
     CUIRect Search{Whole.x+Whole.w-216.f,Whole.y,52.f,50.f};
     BestClientSettingsSearch::RenderCornerButton(this,Ui(),GameClient(),Input(),Search,true);
-    CUIRect BookTitle{Whole.x+176.f,Whole.y+10.f,Whole.w-355.f,16.f};
-    Label(BookTitle,"FLUFFY  /  GOTHIC ARCANA",Compact?10.5f:13.f,Gold,TEXTALIGN_ML);
-    BookTitle.y+=18.f;BookTitle.h=12.f;Label(BookTitle,BcLocalize("XIV seals / settings atlas"),9.f,ColorRGBA(.48f,.58f,.66f,1.f),TEXTALIGN_ML);
+    CUIRect Style{Back.x + Back.w + 8.f, Back.y, std::min(142.f, Whole.w - Back.w - 416.f), Back.h};
+    if(FlatButton(&s_Style, Style, "Простое меню", false))
+    {
+        SwitchStyle();
+        return true;
+    }
     Line(vec2(Whole.x+12.f,Whole.y+48.f),vec2(Whole.x+Whole.w-12.f,Whole.y+48.f),ColorRGBA(.68f,.61f,.65f,.35f));
     const vec2 HubCenter(Whole.x+Whole.w*.5f,Whole.y+Whole.h*.55f);
     const float Clock=Animate?Now*.022f:0.f;
@@ -191,12 +272,6 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
             HubPositions[i]=HubCenter+vec2(Whole.w*(i<8?.365f:.19f)*std::cos(A),Whole.h*(i<8?.33f:.17f)*std::sin(A));
         }
     }
-    auto Choose=[&](int Index) {
-        s_State.Select(Index);
-        if(Pages[Index]>=0) g_Config.m_UiSettingsPage=Pages[Index];
-        if(Index==9) SetBestClientSettingsTab(1);
-        Ui()->SetActiveItem(nullptr);
-    };
     const int SelectedIndex=s_State.m_Selected;
     const vec2 Anchor=HubPositions[SelectedIndex];
     const float BloomW=std::min(740.f,Whole.w-36.f),BloomH=Whole.h-110.f;
@@ -297,8 +372,7 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
     if(ChoseNode || !s_State.ContentVisible()) return true;
     if(s_State.m_Selected==13)
     {
-        #include "animated_gunpacks_menu.h"
-        return true;
+        return RenderFluffyPanel(Panel);
     }
     g_Config.m_UiSettingsPage=Pages[s_State.m_Selected];
     s_LastNativePage = g_Config.m_UiSettingsPage;

@@ -46,6 +46,7 @@
 #include <game/client/components/menu_background.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
+#include "bestclient/profile_menu.h"
 #include <game/client/ui_listbox.h>
 #include <game/localization.h>
 
@@ -1025,6 +1026,9 @@ void CMenus::OnInit()
 		}, this, "Private regression test: load local preview");
 #endif
 	FluffyMenu::Load(Storage());
+#if defined(CONF_FAMILY_WINDOWS)
+	FluffyProfile::Menu().Open(Storage(), true);
+#endif
 	if(g_Config.m_ClShowWelcome)
 	{
 		m_Popup = POPUP_LANGUAGE;
@@ -2944,10 +2948,19 @@ void CMenus::OnRender()
 		if(ShowAspectConfirmOverlay && IsActive())
 			Ui()->SetActiveItem(nullptr);
 
-		if(IsActive())
+		bool ProfileOpen = false;
+#if defined(CONF_FAMILY_WINDOWS)
+		auto &Profile = FluffyProfile::Menu();
+		ProfileOpen = IsActive() && !ShowAspectConfirmOverlay && Profile.m_Open &&
+			(Client()->State() == IClient::STATE_OFFLINE ||
+				(!Profile.m_Startup && Client()->State() == IClient::STATE_ONLINE));
+		if(ProfileOpen)
+			Profile.Render(Ui(), TextRender(), Storage(), Client(), !GameClient()->m_GameConsole.IsActive() && Input()->KeyPress(KEY_Y));
+#endif
+		if(IsActive() && !ProfileOpen)
 			Ui()->DoBackButton();
 
-		if(IsActive() || Client()->State() == IClient::STATE_DEMOPLAYBACK)
+		if(!ProfileOpen && (IsActive() || Client()->State() == IClient::STATE_DEMOPLAYBACK))
 			Render();
 
 		if(ShowAspectConfirmOverlay && IsActive())
@@ -2956,7 +2969,7 @@ void CMenus::OnRender()
 			Ui()->SetHotItem(nullptr);
 		}
 
-		if(IsActive())
+		if(IsActive() && !ProfileOpen)
 		{
 			Ui()->RenderBackButton();
 			if(!FluffyMenu::Simple() && m_Popup != POPUP_STYLE_PICKER && g_Config.m_FcAtlasAnimations && !ShowAspectConfirmOverlay)

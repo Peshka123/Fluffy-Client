@@ -5004,6 +5004,7 @@ void EmscriptenCallbackQuitForce()
 */
 
 extern "C" int fluffy_import_profile(int);
+extern "C" bool fluffy_profile_finish();
 
 #if defined(CONF_PLATFORM_MACOS)
 extern "C" int TWMain(int argc, const char **argv)
@@ -5545,6 +5546,10 @@ int main(int argc, const char **argv)
 	{
 #if defined(CONF_PLATFORM_ANDROID)
 		RestartAndroidApp();
+#elif defined(CONF_FAMILY_WINDOWS)
+		// Copy only after config saves and asset handles have been closed.
+		if(!fluffy_profile_finish())
+			process_execute(aRestartBinaryPath, EShellExecuteWindowState::FOREGROUND);
 #else
 		process_execute(aRestartBinaryPath, EShellExecuteWindowState::FOREGROUND);
 #endif

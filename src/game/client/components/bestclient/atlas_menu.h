@@ -4,6 +4,7 @@
 #define GAME_CLIENT_COMPONENTS_BESTCLIENT_ATLAS_MENU_H
 #include "atlas_transition.h"
 #include "menu_choice.h"
+#include "profile_menu.h"
 #include <engine/warning.h>
 #include "pet_message.h"
 #include "tee_tails.h"
@@ -154,6 +155,18 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
         TextRender()->TextOutlineColor(OldOutline);
     };
     static CButtonContainer s_Style;
+#if defined(CONF_FAMILY_WINDOWS)
+    const auto ImportButton = [&](CUIRect Rect) {
+        static CButtonContainer s_Import;
+        if(!FlatButton(&s_Import, Rect, Rect.w < 110.f ? "Перенос" : "Перенос настроек", false))
+            return false;
+        Ui()->SetActiveItem(nullptr);
+        FluffyProfile::Menu().Open(Storage());
+        TextRender()->TextColor(OldText);
+        TextRender()->TextOutlineColor(OldOutline);
+        return true;
+    };
+#endif
     if(Simple)
     {
         const char *Labels[] = {"Общие", "Tee", "Оформление", "Управление", "Графика", "Звук", "DDNet",
@@ -171,6 +184,12 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
         Label(Style, "Разделы", 14.f, Cold);
         BestClientSettingsSearch::RenderCornerButton(this, Ui(), GameClient(), Input(), Search, true);
         Sidebar.HSplitBottom(34.f, &Sidebar, &Style);
+#if defined(CONF_FAMILY_WINDOWS)
+        CUIRect Import;
+        Sidebar.HSplitBottom(33.f, &Sidebar, &Import);
+        Import.HSplitTop(4.f, nullptr, &Import);
+        if(ImportButton(Import)) return true;
+#endif
         const float Height = Sidebar.h / FluffyAtlas::SEAL_COUNT;
         for(int i = 0; i < FluffyAtlas::SEAL_COUNT; ++i)
         {
@@ -211,7 +230,8 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
         const float A=.08f+.09f*(.5f+.5f*std::sin(i*1.2f+(Animate?Now*.2f:0.f)));
         CUIRect Star{X,Y,1.f+(i%3==0),1.f+(i%3==0)};Star.Draw(ColorRGBA(.7f,.72f,.68f,A),0,0.f);
     }
-    CUIRect Back{Whole.x+12.f,Whole.y+11.f,Whole.w < 700.f ? 100.f : 148.f,27.f};
+    const float Slot = std::min(142.f, (Whole.w - 424.f) / 3.f);
+    CUIRect Back{Whole.x+12.f,Whole.y+11.f,Slot,27.f};
     FlatButton(&s_Back,Back,"Fluffy / Nodes",!s_State.m_Open);
     if(NavigationPressed(Back)) ReturnToNodes();
     CUIRect Motion{Whole.x+Whole.w-164.f,Whole.y+11.f,152.f,27.f};
@@ -232,12 +252,15 @@ bool CMenus::RenderAtlasShell(CUIRect &MainView)
     Label(Gain,GainText,11.f,ColorRGBA(1,1,1,1));
     CUIRect Search{Whole.x+Whole.w-216.f,Whole.y,52.f,50.f};
     BestClientSettingsSearch::RenderCornerButton(this,Ui(),GameClient(),Input(),Search,true);
-    CUIRect Style{Back.x + Back.w + 8.f, Back.y, std::min(142.f, Whole.w - Back.w - 416.f), Back.h};
+    CUIRect Style{Back.x + Back.w + 8.f, Back.y, Slot, Back.h};
     if(FlatButton(&s_Style, Style, "Простое меню", false))
     {
         SwitchStyle();
         return true;
     }
+#if defined(CONF_FAMILY_WINDOWS)
+    if(ImportButton({Style.x + Style.w + 8.f, Back.y, Slot, Back.h})) return true;
+#endif
     Line(vec2(Whole.x+12.f,Whole.y+48.f),vec2(Whole.x+Whole.w-12.f,Whole.y+48.f),ColorRGBA(.68f,.61f,.65f,.35f));
     const vec2 HubCenter(Whole.x+Whole.w*.5f,Whole.y+Whole.h*.55f);
     const float Clock=Animate?Now*.022f:0.f;

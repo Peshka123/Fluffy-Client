@@ -151,16 +151,20 @@ fn choose() -> io::Result<Option<PathBuf>> {
     let n = path.iter().position(|&x| x == 0).unwrap_or(path.len());
     Ok(Some(std::ffi::OsString::from_wide(&path[..n]).into()))
 }
-fn run(cfg_only: bool) -> io::Result<()> {
-    let exe = std::env::current_exe()?;
-    let dst = exe.with_file_name("user");
+fn source_folder(cfg_only: bool) -> io::Result<Option<PathBuf>> {
     let mut src = if cfg_only {
         PathBuf::from(std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA не найден"))?).join("DDNet")
     } else {
-        let Some(folder) = choose()? else {return Ok(())};
+        let Some(folder) = choose()? else {return Ok(None)};
         folder
     };
     if !cfg_only && src.join("user").is_dir() {src.push("user");}
+    Ok(Some(src))
+}
+
+fn run(cfg_only: bool) -> io::Result<()> {
+    let dst = std::env::current_exe()?.with_file_name("user");
+    let Some(src) = source_folder(cfg_only)? else {return Ok(())};
     let (files,replaced) = plan(&src,&dst,cfg_only)?;
     if files.is_empty() {return Err(io::Error::other("Настройки и ассеты не найдены."));}
     if message(&format!("Из {}\nВ {}\n\nФайлов для переноса: {}. Совпадений с заменой: {}.\n\nЗакройте обе игры. Выбирайте только свою папку — настройки могут содержать команды и пароли. Заменяемые файлы будут сохранены рядом с клиентом.\n\nПеренести?",src.display(),dst.display(),files.len(),replaced),0x134)!=6 {return Ok(());}
@@ -171,6 +175,109 @@ fn run(cfg_only: bool) -> io::Result<()> {
 #[no_mangle]
 pub extern "C" fn fluffy_import_profile(cfg_only: i32) -> i32 {
     match run(cfg_only != 0) {Ok(())=>0,Err(e)=>{message(&e.to_string(),0x10);1}}
+}
+
+// The menu and the shutdown hook both run on the main thread. A preview
+// alone never schedules a copy, including when the client restarts normally.
+struct Preview {
+    src: PathBuf,
+    dst: PathBuf,
+    cfg_only: bool,
+    files: Vec<PathBuf>,
+    approved: bool,
+}
+
+impl Preview {
+    fn scan(src: PathBuf, dst: PathBuf, cfg_only: bool) -> io::Result<(Self, String)> {
+        let (mut files, replaced) = plan(&src, &dst, cfg_only)?;
+        if files.is_empty() {
+            return Err(io::Error::other(format!("Настройки не найдены в {}", src.display())));
+        }
+        files.sort();
+        let mut lines = vec![src.display().to_string(), format!("Файлов    {}        С заменой    {}", files.len(), replaced)];
+        for name in SETTINGS.iter().chain(["FluffyClient/hud_layout.cfg","FluffyClient/voice_muted.cfg"].iter()) {
+            let rel = Path::new(name);
+            if files.binary_search_by(|p| p.as_path().cmp(rel)).is_ok() {
+                let label = if source_path(&src,rel)? != src.join(rel) {
+                    "settings_BestClient.cfg  →  settings_FluffyClient.cfg"
+                } else {name};
+                lines.push(label.to_string());
+            }
+        }
+        for folder in ASSETS {
+            let count = files.iter().filter(|p| p.starts_with(folder)).count();
+            if count > 0 { lines.push(format!("{folder}   ({count})")); }
+        }
+        Ok((Self {src,dst,cfg_only,files,approved:false}, lines.join("\n")))
+    }
+
+    fn apply(self) -> io::Result<PathBuf> {
+        // Recheck directory links, conflicts and the exact list after shutdown.
+        let (mut current, _) = plan(&self.src, &self.dst, self.cfg_only)?;
+        current.sort();
+        if current != self.files {
+            return Err(io::Error::other("Состав файлов изменился. Откройте перенос заново."));
+        }
+        transfer(&self.src,&self.dst,&self.files)
+    }
+}
+
+thread_local! {
+    static PREVIEW: std::cell::RefCell<Option<Preview>> = const { std::cell::RefCell::new(None) };
+}
+
+// The caller supplies the actual IStorage save location and a writable UTF-8 buffer.
+// Return 1 for a selection, 0 for a cancelled folder dialog and -1 for an error.
+#[no_mangle]
+pub unsafe extern "C" fn fluffy_profile_preview(cfg_only: i32, marker: *const std::ffi::c_char,
+                                               out: *mut u8, capacity: usize) -> i32 {
+    let result = (|| -> io::Result<Option<(Preview, String)>> {
+        let Some(src) = source_folder(cfg_only != 0)? else {return Ok(None)};
+        let name = std::ffi::CStr::from_ptr(marker).to_str().map_err(io::Error::other)?;
+        let dst = Path::new(name).parent().ok_or_else(|| io::Error::other("Нет папки настроек"))?;
+        Preview::scan(src, std::path::absolute(dst)?, cfg_only != 0).map(Some)
+    })();
+    let (status, text) = match result {
+        Ok(None) => return 0,
+        Ok(Some((preview, text))) => { PREVIEW.with(|p| p.replace(Some(preview))); (1, text) },
+        Err(e) => { PREVIEW.with(|p| p.replace(None)); (-1, e.to_string()) },
+    };
+    if text.len() >= capacity { return -1; }
+    std::ptr::copy_nonoverlapping(text.as_ptr(), out, text.len());
+    *out.add(text.len()) = 0;
+    status
+}
+
+#[no_mangle]
+pub extern "C" fn fluffy_profile_approve() -> bool {
+    PREVIEW.with(|p| {
+        if let Some(preview) = p.borrow_mut().as_mut() {
+            preview.approved = true;
+            return true;
+        }
+        false
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn fluffy_profile_finish() -> bool {
+    let Some(preview) = PREVIEW.with(|p| p.take()).filter(|p| p.approved) else {return false};
+    let count = preview.files.len();
+    let marker = preview.dst.join("fluffy_import_v1.txt");
+    match preview.apply() {
+        Ok(backup) => {
+            let summary = format!("Перенесено файлов    {count}\n{}", backup.display());
+            if fs::write(marker, &summary).is_err() {
+                message(&format!("{summary}\nНе удалось сохранить отметку о переносе."),0x40);
+            }
+        },
+        Err(e) => {message(&format!("Перенос не выполнен.\n{e}"),0x10);}
+    }
+    // The distributed client is renamed and the stock DDNet.exe may not exist.
+    if let Err(e) = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).spawn()) {
+        message(&format!("Запустите Fluffy повторно.\n{e}"),0x10);
+    }
+    true
 }
 
 #[cfg(test)]
@@ -202,6 +309,21 @@ mod tests {
         assert!(!dst.join("assets").exists());
         fs::write(src.join("settings_FluffyClient.cfg"),b"new").unwrap();
         assert_eq!(source_path(&src,Path::new("settings_FluffyClient.cfg")).unwrap(),src.join("settings_FluffyClient.cfg"));
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn preview_and_recheck() {
+        let (root,src,dst)=fixture("menu");
+        let (preview, text)=Preview::scan(src.clone(),dst.clone(),false).unwrap();
+        assert!(text.contains("settings_ddnet.cfg") && text.contains("assets   (1)"));
+        assert!(!preview.approved);
+        fs::write(src.join("autoexec.cfg"), b"new").unwrap();
+        assert!(preview.apply().is_err());
+        assert_eq!(fs::read(dst.join("settings_ddnet.cfg")).unwrap(),b"before");
+        let (preview, _)=Preview::scan(src,dst.clone(),true).unwrap();
+        PREVIEW.with(|p| p.replace(Some(preview)));
+        assert!(!fluffy_profile_finish());
+        assert!(!fluffy_profile_approve());
         fs::remove_dir_all(root).unwrap();
     }
     #[test]

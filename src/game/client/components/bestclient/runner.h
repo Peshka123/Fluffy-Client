@@ -1,7 +1,11 @@
 #pragma once
 #include "freeze_hazards.h"
+#include <cmath>
+#include <cstdint>
 #include <future>
 #include <limits>
+#include <stdexcept>
+#include <system_error>
 
 namespace FluffyRun
 {
@@ -13,14 +17,20 @@ struct CCell
 	unsigned m_Delay;
 };
 static_assert(sizeof(CCell)==12);
-extern "C" void fluffy_route(const CCell *, int, int, unsigned *);
+using CRouteCost = uint64_t;
+constexpr CRouteCost UNREACHABLE = std::numeric_limits<CRouteCost>::max();
+// Only for coarse routing. A route through ordinary freeze still has to
+// pass the local physics check before the tee can enter it.
+constexpr unsigned FREEZE_DELAY = 10000000;
+constexpr double NO_ROUTE = std::numeric_limits<double>::infinity();
+extern "C" bool fluffy_route(const CCell *, int, int, CRouteCost *);
 struct CPlan : CHazards
 {
 	int m_Id=-1, m_Slot=-1, m_Tick=-1, m_Width=0, m_Height=0;
-	bool m_Started=false, m_Valid=false;
+	bool m_Started=false, m_Valid=false, m_PendingFinish=false;
 	unsigned m_Signature=0;
-	std::vector<unsigned> m_Cost;
-	std::vector<int> m_Detours;
+	std::vector<CRouteCost> m_Cost;
+
 	struct CStep
 	{
 		CNetObj_PlayerInput m_Input{};
@@ -30,8 +40,8 @@ struct CPlan : CHazards
 	std::vector<CStep> m_Path;
 	int m_Next=0, m_PathTick=-1;
 	int m_LastProgress=-1;
-	float m_BestRemaining=1e9f;
-	std::future<std::vector<unsigned>> m_Pending;
+	double m_BestRemaining=NO_ROUTE;
+	std::future<std::vector<CRouteCost>> m_Pending;
 	std::unique_ptr<CGameWorld> m_Probe;
 	CNetObj_PlayerInput m_Input{};
 };
@@ -63,19 +73,54 @@ static bool Touches(CCollision *C,vec2 Pos,int Tile)
 	}
 	return false;
 }
+static bool OrdinaryFreeze(CCollision *C, int Index)
+{
+	return C->GetTileIndex(Index) == TILE_FREEZE || C->GetFrontTileIndex(Index) == TILE_FREEZE;
+}
+
+// The route plan is discarded on manual input. Race progress belongs to
+// the current life and must survive stopping and restarting the planner.
+static int s_aStartedBy[NUM_DUMMIES] = {-1, -1};
+static void ObserveRace(CGameClient *G, int Slot, int Id)
+{
+	if(Id < 0 || !G->m_Snap.m_pLocalCharacter || G->m_Snap.m_SpecInfo.m_Active ||
+		G->m_aClients[Id].m_Paused || G->Client()->State() != IClient::STATE_ONLINE)
+		return;
+	const auto *pInfo = G->m_Snap.m_pGameInfoObj;
+	const auto *pLocal = G->m_Snap.m_pLocalCharacter;
+	if((pInfo && (pInfo->m_GameStateFlags & GAMESTATEFLAG_RACETIME)) ||
+		Touches(G->Collision(), vec2(pLocal->m_X, pLocal->m_Y), TILE_START))
+		s_aStartedBy[Slot] = Id;
+	else if(s_aStartedBy[Slot] != Id)
+		s_aStartedBy[Slot] = -1;
+}
+
 static void Build(CGameWorld &World,int Team,unsigned Hash)
 {
 	auto *C=World.Collision();
 	const int W=C->GetWidth(),H=C->GetHeight();
-	if(W<=0 || H<=0 || int64_t(W)*H>2000000){Stop("Карта слишком большая");return;}
-	std::vector<CCell> Cells(W*H);
+	// Use the collision layer's index range instead of a separate map-size cap.
+	if(W <= 0 || H <= 0 || W > std::numeric_limits<int>::max() / H)
+	{
+		Stop("Некорректные размеры карты");
+		return;
+	}
+	const int Count = W * H;
+	// Keep steering on the previous field during a door update, but
+	// never follow an old target or index a field of a different size.
+	if(W != Plan.m_Width || H != Plan.m_Height)
+		std::vector<CRouteCost>().swap(Plan.m_Cost);
+	std::vector<CCell> Cells(Count);
 	bool Start=false,Finish=false;
-	for(int i=0;i<W*H;i++)
+	for(int i=0;i<Count;i++)
 	{
 		auto &Cell=Cells[i];
 		const int T=C->GetTileIndex(i),F=C->GetFrontTileIndex(i);
-		Cell.m_Blocked=T==TILE_SOLID || T==TILE_NOHOOK || Hazard(T) || Hazard(F) || Closed(World,Team,i);
+		Cell.m_Blocked=T==TILE_SOLID || T==TILE_NOHOOK || (Hazard(T) && T!=TILE_FREEZE) ||
+			(Hazard(F) && F!=TILE_FREEZE) || Closed(World,Team,i) ||
+			C->IsCheckTeleport(i) || C->IsCheckEvilTeleport(i);
 		if(Cell.m_Blocked)continue;
+		if(T==TILE_FREEZE || F==TILE_FREEZE)Cell.m_Delay=FREEZE_DELAY;
 		if(T==TILE_START || F==TILE_START){Start=true;Cell.m_Goal=1;}
 		if(T==TILE_FINISH || F==TILE_FINISH){Finish=true;Cell.m_Goal=2;}
 		if(C->IsSpeedup(i))
@@ -101,41 +146,42 @@ static void Build(CGameWorld &World,int Team,unsigned Hash)
 	}
 	Plan.m_Started|=!Start;
 	for(auto &Cell:Cells)Cell.m_Goal=Cell.m_Goal==(Plan.m_Started?2:1);
-	// Repeated stalls are evidence that an apparently short branch is slow.
-	for(int Index:Plan.m_Detours)
-		if(Index>=0 && Index<W*H)Cells[Index].m_Delay+=1800;
+	Plan.m_PendingFinish=Plan.m_Started;
 	Plan.m_Path.clear();
-	Plan.m_BestRemaining=1e9f;
+	Plan.m_BestRemaining=NO_ROUTE;
 	Plan.m_LastProgress=World.GameTick();
 	Plan.m_Signature=Hash;
 	Plan.m_Width=W;
 	Plan.m_Height=H;
-	Plan.m_Cost.clear();
 	Plan.m_Pending=std::async(std::launch::async,[W,H,Map=std::move(Cells)](){
-		std::vector<unsigned> Cost(Map.size());
-		fluffy_route(Map.data(),W,H,Cost.data());
+		std::vector<CRouteCost> Cost(Map.size());
+		if(!fluffy_route(Map.data(),W,H,Cost.data()))
+			return std::vector<CRouteCost>{};
 		return Cost;
 	});
 	Status="Расчёт маршрута";
 }
-static float Remaining(CCollision *C,vec2 P,vec2 &Dir)
+static double Remaining(CCollision *C,vec2 P,vec2 &Dir, int *pNext=nullptr)
 {
 	const int Index=C->GetPureMapIndex(P);
 	const int W=Plan.m_Width;
-	const unsigned Base=Plan.m_Cost[Index];
-	float Best=1e9f;
+	const CRouteCost Base=Plan.m_Cost[Index];
+	double Best=NO_ROUTE;
 	Dir=vec2(0,0);
 	for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)
 	{
 		const int X=Index%W+x,Y=Index/W+y;
 		if(X<0 || X>=W || Y<0 || Y>=Plan.m_Height)continue;
 		const int j=Y*W+X;
-		const unsigned Cost=Plan.m_Cost[j];
-		if(Cost==std::numeric_limits<unsigned>::max() || (Cost>=Base && Base!=0))continue;
-		if(x && y && (Plan.m_Cost[Index+x]==~0u || Plan.m_Cost[Index+y*W]==~0u))continue;
+		CRouteCost Cost=Plan.m_Cost[j];
+		if(Cost==UNREACHABLE)continue;
+		if(OrdinaryFreeze(C,j))Cost+=FREEZE_DELAY;
+		if(Cost>=Base && Base!=0)continue;
+		if(x && y && (Plan.m_Cost[Index+x]==UNREACHABLE || Plan.m_Cost[Index+y*W]==UNREACHABLE ||
+			OrdinaryFreeze(C,Index+x) || OrdinaryFreeze(C,Index+y*W)))continue;
 		const vec2 D=C->GetPos(j)-P;
-		const float V=Cost*.32f+length(D);
-		if(V<Best){Best=V;Dir=normalize(D);}
+		const double V=static_cast<double>(Cost)*.32+length(D);
+		if(V<Best){Best=V;Dir=normalize(D);if(pNext)*pNext=j;}
 	}
 	return Best;
 }
@@ -158,6 +204,93 @@ static bool Threat(CGameWorld &W,int Id,int Team,vec2 Pos,int Step)
 		if(distance(Pos,p->m_Pos)<20.f)return true;
 	return false;
 }
+// The fast core simulator cannot model teleports or freeze -> unfreeze.
+// Only let a short full-world simulation take over when the next route
+// segment actually requires one of those transitions.
+static bool TryTransition(CGameWorld &World, CCharacter *Chr, const CNetObj_PlayerInput &Raw,
+	vec2 Guide, double Initial)
+{
+	auto *C = World.Collision();
+	const auto &Core = *Chr->Core();
+	vec2 P = Core.m_Pos;
+	int Entry = -1;
+	for(int i = 0; i < 5; ++i)
+	{
+		vec2 Dir;
+		int Next = -1;
+		Remaining(C, P, Dir, &Next);
+		if(Next < 0) return false;
+		if(OrdinaryFreeze(C, Next) || C->IsTeleport(Next) || C->IsEvilTeleport(Next))
+		{
+			Entry = Next;
+			break;
+		}
+		P = C->GetPos(Next);
+	}
+	if(Entry < 0) return false;
+	if(!Plan.m_Probe) Plan.m_Probe = std::make_unique<CGameWorld>();
+	auto &Sim = *Plan.m_Probe;
+	const int Team = Chr->Team();
+	const int Move = Guide.x > .08f ? 1 : Guide.x < -.08f ? -1 : 0;
+	const bool Attached = Core.m_HookState == HOOK_GRABBED || Core.m_HookState == HOOK_FLYING;
+	const int64_t Deadline = time_get_impl() + time_freq() / 500;
+	for(int Option = 0; Option < 6; ++Option)
+	{
+		if(Option > 0 && time_get_impl() >= Deadline) break;
+		if(Option % 2 && !Attached) continue;
+		auto Input = Raw;
+		Input.m_Direction = Option < 4 ? Move : 0;
+		Input.m_Hook = Option % 2;
+		Input.m_Jump = Option / 2 == 1;
+		Sim.CopyWorldClean(&World);
+		Sim.m_WorldConfig.m_PredictTiles = true;
+		Sim.m_WorldConfig.m_PredictFreeze = 1;
+		Sim.m_WorldConfig.m_PredictTeleports = true;
+		vec2 Prev = Core.m_Pos;
+		bool Entered = false, Thawed = false, Frozen = false;
+		int SafeTicks = 0;
+		for(int Step = 0; Step < 32; ++Step)
+		{
+			auto *Ch = Sim.GetCharacterById(Plan.m_Id);
+			if(!Ch || Threat(Sim, Plan.m_Id, Team, Prev, Step)) break;
+			Ch->OnDirectInput(&Input);
+			++Sim.m_GameTick;
+			Ch->OnPredictedInput(&Input);
+			Sim.Tick();
+			Ch = Sim.GetCharacterById(Plan.m_Id);
+			if(!Ch || Ch->Core()->m_DeepFrozen || Ch->Core()->m_LiveFrozen) break;
+			const vec2 Pos = Ch->Core()->m_Pos;
+			const int At = C->GetPureMapIndex(Pos);
+			const int From = C->GetPureMapIndex(Prev);
+			if(Closed(Sim, Team, At) || C->IsCheckTeleport(At) || C->IsCheckEvilTeleport(At)) break;
+			if(At == Entry || From == Entry) Entered = true;
+			if(OrdinaryFreeze(C, At) || FluffyAvoid::Frozen(Ch))
+			{
+				if(!Entered) break;
+				Frozen = true;
+				SafeTicks = 0;
+			}
+			else
+			{
+				if(FluffyAvoid::UnsafeEnd(C, Pos)) break;
+				if(C->GetTileIndex(At) == TILE_UNFREEZE || C->GetFrontTileIndex(At) == TILE_UNFREEZE)
+					Thawed = true;
+				if(Entered && (!Frozen || Thawed) && ++SafeTicks >= 3)
+				{
+					vec2 Next;
+					if(Remaining(C, Pos, Next) + 8.0 >= Initial) break;
+					Plan.m_Path.clear();
+					Plan.m_Input = Input;
+					Plan.m_Valid = true;
+					Status = Plan.m_Started ? "К финишу" : "К старту";
+					return true;
+				}
+			}
+			Prev = Pos;
+		}
+	}
+	return false;
+}
 #include "runner_search.h"
 static void Decide(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &Raw)
 {
@@ -166,22 +299,19 @@ static void Decide(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 	const int Team=Chr->Team(),Id=Plan.m_Id;
 	const vec2 Origin=Core->m_Pos;
 	vec2 Guide;
-	const float Initial=Remaining(C,Origin,Guide);
-	if(Initial>1e8f){Status="Нет доступного пути";Plan.m_Valid=false;return;}
+	const double Initial=Remaining(C,Origin,Guide);
+	if(!std::isfinite(Initial))
+	{
+		Status = Plan.m_Pending.valid() ? "Обновление маршрута" : "Нет доступного пути";
+		Plan.m_Valid=false;
+		return;
+	}
 	if(Initial+8.f<Plan.m_BestRemaining)
 	{
 		Plan.m_BestRemaining=Initial;
 		Plan.m_LastProgress=World.GameTick();
 	}
-	else if(World.GameTick()-Plan.m_LastProgress>World.GameTickSpeed()*2)
-	{
-		if(Plan.m_Detours.size()>=8)Plan.m_Detours.erase(Plan.m_Detours.begin());
-		Plan.m_Detours.push_back(C->GetPureMapIndex(Origin+Guide*32.f));
-		Plan.m_Cost.clear();
-		Plan.m_Valid=false;
-		Status="Пересчёт обхода";
-		return;
-	}
+	if(TryTransition(World,Chr,Raw,Guide,Initial))return;
 	if(Search(World,Chr,Raw,Initial))return;
 	const int Forward=Guide.x>.08f?1:(Guide.x<-.08f?-1:0);
 	const float Speed=length(Core->m_Vel);
@@ -228,9 +358,9 @@ static void Decide(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 			if(Bad){Score=-100000.f+1000.f*t;break;}
 			if(Touches(C,P,Plan.m_Started?TILE_FINISH:TILE_START)){Score=100000.f-1000.f*t+length(Ch->Core()->m_Vel);break;}
 			vec2 Next;
-			const float Left=Remaining(C,P,Next);
-			if(Left>1e8f){Score=-100000.f+1000.f*t;break;}
-			const float Progress=Initial-Left;
+			const double Left=Remaining(C,P,Next);
+			if(!std::isfinite(Left)){Score=-100000.f+1000.f*t;break;}
+			const float Progress=static_cast<float>(Initial-Left);
 			Score=Progress+dot(Next,Ch->Core()->m_Vel)*3.f;
 			Prev=P;
 		}
@@ -277,10 +407,11 @@ static void Mirror(int Slot,CNetObj_PlayerInput &Out)
 	Out.m_Hook=Plan.m_Input.m_Hook;
 	if(Out.m_Hook){Out.m_TargetX=Plan.m_Input.m_TargetX;Out.m_TargetY=Plan.m_Input.m_TargetY;}
 }
-static bool Apply(CGameClient *G,CNetObj_PlayerInput &Out)
+static bool Apply(CGameClient *G,CNetObj_PlayerInput &Out) try
 {
-	if(!Enabled || !RunnerUnlocked){if(Plan.m_Id>=0)Stop("Остановлен");return false;}
 	const int Id=G->m_Snap.m_LocalClientId, Slot=g_Config.m_ClDummy;
+	ObserveRace(G,Slot,Id);
+	if(!Enabled || !RunnerUnlocked){if(Plan.m_Id>=0)Stop("Остановлен");return false;}
 	if(Out.m_Direction || Out.m_Jump || Out.m_Hook || (Out.m_Fire&1))
 	{Stop("Ручное управление");return false;}
 	if(Id<0 || G->Client()->State()!=IClient::STATE_ONLINE || !G->m_Snap.m_pLocalCharacter ||
@@ -301,17 +432,37 @@ static bool Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 		auto *C=World.Collision();
 		const vec2 Pos=Chr->Core()->m_Pos;
 		const unsigned Hash=ReadBeams(Plan,Id,G,World,Chr->Team());
-		if(Plan.m_Pending.valid())
+		// Record a start crossing even when a background solve is still running.
+		if(!Plan.m_Started && (s_aStartedBy[Slot]==Id || Touches(C,Pos,TILE_START)))
 		{
-			if(Plan.m_Pending.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return false;
-			Plan.m_Cost=Plan.m_Pending.get();
+			Plan.m_Started=true;
+			Plan.m_Cost.clear();
+			Plan.m_Path.clear();
+			Plan.m_Valid=false;
 		}
 		if(Plan.m_Started && Touches(C,Pos,TILE_FINISH)){Stop("Финиш");return false;}
-		if(!Plan.m_Started && Touches(C,Pos,TILE_START)){Plan.m_Started=true;Plan.m_Cost.clear();Plan.m_Detours.clear();}
-		if(Plan.m_Cost.empty() || Hash!=Plan.m_Signature || C->GetWidth()!=Plan.m_Width || C->GetHeight()!=Plan.m_Height)
+		if(Plan.m_Pending.valid() && Plan.m_Pending.wait_for(std::chrono::seconds(0))==std::future_status::ready)
+		{
+			auto Cost=Plan.m_Pending.get();
+			if(Cost.empty())
+			{
+				Stop("Недостаточно памяти для маршрута");
+				return false;
+			}
+			if(Plan.m_PendingFinish==Plan.m_Started)
+			{
+				Plan.m_Cost=std::move(Cost);
+				Plan.m_Path.clear();
+				Plan.m_LastProgress=Tick;
+				Plan.m_BestRemaining=NO_ROUTE;
+			}
+		}
+		const bool Changed=C->GetWidth()!=Plan.m_Width || C->GetHeight()!=Plan.m_Height;
+		if(!Plan.m_Pending.valid() && (Plan.m_Cost.empty() || Hash!=Plan.m_Signature || Changed))
+			Build(World,Chr->Team(),Hash);
+		if(Plan.m_Cost.empty() || C->GetWidth()!=Plan.m_Width || C->GetHeight()!=Plan.m_Height)
 		{
 			Plan.m_Valid=false;
-			Build(World,Chr->Team(),Hash);
 			return false;
 		}
 		Decide(World,Chr,Out);
@@ -319,5 +470,20 @@ static bool Apply(CGameClient *G,CNetObj_PlayerInput &Out)
 	if(!Plan.m_Valid)return false;
 	Mirror(Slot,Out);
 	return true;
+}
+catch(const std::bad_alloc &)
+{
+	Stop("Недостаточно памяти для маршрута");
+	return false;
+}
+catch(const std::length_error &)
+{
+	Stop("Размер карты не поддерживается движком");
+	return false;
+}
+catch(const std::system_error &)
+{
+	Stop("Не удалось запустить расчёт маршрута");
+	return false;
 }
 }

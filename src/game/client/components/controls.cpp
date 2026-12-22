@@ -40,6 +40,7 @@ CControls::CControls()
 void CControls::OnReset()
 {
 	FluffyRun::Stop("Остановлен");
+	std::fill_n(FluffyRun::s_aStartedBy, NUM_DUMMIES, -1);
 	FluffyAvoid::Reset();
 	ResetInput(0);
 	ResetInput(1);
@@ -73,6 +74,7 @@ void CControls::ResetInput(int Dummy)
 
 void CControls::OnPlayerDeath()
 {
+	FluffyRun::s_aStartedBy[g_Config.m_ClDummy]=-1;
 	if(FluffyRun::Enabled)FluffyRun::Plan=FluffyRun::CPlan{};
 	FluffyAvoid::Reset();
 	std::fill(std::begin(m_aAmmoCount), std::end(m_aAmmoCount), 0);

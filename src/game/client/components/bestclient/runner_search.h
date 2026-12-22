@@ -2,17 +2,17 @@
 // the game's own quantized physics. Keep a safe suffix between decisions.
 static float Margin(CCollision *C, vec2 P)
 {
-	const int Index = C->GetPureMapIndex(P);
+	const int64_t Index = C->GetPureMapIndex(P);
 	const int W = Plan.m_Width;
 	float Clear = 16.f;
-	const vec2 Offset = P - C->GetPos(Index);
+	const vec2 Offset = P - C->GetPos(static_cast<int>(Index));
 	const int Dx = Offset.x >= 0 ? 1 : -1;
 	const int Dy = Offset.y >= 0 ? W : -W;
 	const float X = 16.f - absolute(Offset.x);
 	const float Y = 16.f - absolute(Offset.y);
-	auto Unsafe = [&](int At) {
+	auto Unsafe = [&](int64_t At) {
 		return At < 0 || At >= (int)Plan.m_Cost.size() ||
-			Hazard(C->GetTileIndex(At)) || Hazard(C->GetFrontTileIndex(At));
+			Hazard(C->GetTileIndex(static_cast<int>(At))) || Hazard(C->GetFrontTileIndex(static_cast<int>(At)));
 	};
 	if(Unsafe(Index + Dx)) Clear = X;
 	if(Unsafe(Index + Dy)) Clear = std::min(Clear, Y);
@@ -26,20 +26,20 @@ static bool Trapped(CCollision *C, vec2 P, vec2 Guide, int Tick)
 {
 	if(Plan.m_Tracks.empty())return false;
 	const int W=Plan.m_Width;
-	const int Id=C->GetPureMapIndex(P);
+	const int64_t Id=C->GetPureMapIndex(P);
 	const bool Vertical=absolute(Guide.y)>absolute(Guide.x);
 	const int Side=Vertical?1:W;
-	const int Forward=Vertical?(Guide.y<0?-W:W):(Guide.x<0?-1:1);
-	auto Blocked=[](int Index){
-		return Index<0 || Index>=(int)Plan.m_Cost.size() || Plan.m_Cost[Index]==~0u;
+	const int64_t Forward=Vertical?(Guide.y<0?-W:W):(Guide.x<0?-1:1);
+	auto Blocked=[C](int64_t Index){
+		return Index<0 || Index>=(int)Plan.m_Cost.size() || Plan.m_Cost[Index]==UNREACHABLE || OrdinaryFreeze(C,static_cast<int>(Index));
 	};
 	if(!Blocked(Id-Side) || !Blocked(Id+Side))return false;
 	const vec2 Dir=Vertical?vec2(0,Forward>0?1:-1):vec2(Forward>0?1:-1,0);
 	for(int i=1;i<=16;i++)
 	{
-		const int Next=Id+i*Forward;
+		const int64_t Next=Id+i*Forward;
 		if(Blocked(Next))break;
-		const vec2 Center=C->GetPos(Next);
+		const vec2 Center=C->GetPos(static_cast<int>(Next));
 		const int Arrival=Tick+std::max(0,int(dot(Center-P,Dir)/13.f));
 		for(int j=Arrival;j<=Arrival+4;j++)
 			for(const auto &Shot:Plan.m_Shots[j])
@@ -49,7 +49,7 @@ static bool Trapped(CCollision *C, vec2 P, vec2 Guide, int Tick)
 	return false;
 }
 
-static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &Raw,float Initial)
+static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &Raw,double Initial, bool Retry=false)
 {
 	auto *C = World.Collision();
 	const auto &Core = *Chr->Core();
@@ -74,15 +74,20 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 		{
 			for(int i=Plan.m_Next;i<(int)Plan.m_Path.size();i++)
 				if(DangerAt(Plan,Plan.m_Path[i].m_From,i-Plan.m_Next)){Exact=false;break;}
-			if(Exact && Plan.m_Next < 5) return Follow();
+			if(Exact && Plan.m_Next < 5 && Plan.m_Path.size() >= 24) return Follow();
 		}
 		if(!Exact)Plan.m_Path.clear();
 	}
 	else Plan.m_Path.clear();
 
-	constexpr int Hold = 4;
-	constexpr int Depth = 9;
-	constexpr int Width = 12;
+	// Refine timing and vary the launch angles when a tight turn stalls.
+	// Keep the full-map field intact so input does not pause mid-flight.
+	const int Stalled = Tick - Plan.m_LastProgress;
+	const bool Refine = Retry || Stalled > World.GameTickSpeed() / 2;
+	const int Hold = Retry ? 2 : Refine ? 3 : 4;
+	constexpr int MaxDepth = 16;
+	const int Depth = Retry ? MaxDepth : Refine ? 13 : 9;
+	const size_t Width = Retry ? 32 : Refine ? 18 : 12;
 	struct CNode
 	{
 		CCharacterCore m_Core;
@@ -90,12 +95,29 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 		float m_Value, m_Penalty;
 		int m_Parent, m_Duration;
 	};
-	std::array<std::vector<CNode>,Depth+1> Layers;
+	std::array<std::vector<CNode>,MaxDepth+1> Layers;
 	std::vector<CNode> Options;
 	Options.reserve(Width*24);
 	Layers[0].push_back({Core,Raw,0,0,-1,0});
 	Layers[0][0].m_Core.SetCoreWorld(nullptr,C,nullptr);
-	const int64_t Deadline=time_get_impl()+time_freq()/160;
+	const int64_t Deadline=time_get_impl()+time_freq()/(Refine ? 110 : 160);
+	// A shallow hook to the end of a ledge can fall between radial samples.
+	// Collect exposed corners once per search, then aim from each predicted pose.
+	std::vector<vec2> Corners;
+	const int Origin = C->GetPureMapIndex(Core.m_Pos);
+	const int W = Plan.m_Width;
+	const int Radius = std::clamp(int(Core.m_Tuning.m_HookLength / 32.f) + 6, 1, 32);
+	for(int y = std::max(1, Origin / W - Radius); y <= std::min(Plan.m_Height - 2, Origin / W + Radius); ++y)
+		for(int x = std::max(1, Origin % W - Radius); x <= std::min(W - 2, Origin % W + Radius); ++x)
+		{
+			const int At = y * W + x;
+			if(C->GetTileIndex(At) != TILE_SOLID) continue;
+			for(int dx : {-1,1}) for(int dy : {-1,1})
+			{
+				if(C->GetTileIndex(At + dx) == TILE_SOLID || C->GetTileIndex(At + dy * W) == TILE_SOLID) continue;
+				Corners.push_back(C->GetPos(At) + vec2(dx * 13.f, dy * 13.f));
+			}
+		}
 	int Reached=0;
 	bool Goal=false;
 	auto Advance = [&](CCharacterCore &State,const CNetObj_PlayerInput &Input){
@@ -134,7 +156,8 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 					{
 						for(int Index:C->GetMapIndices(From,P))
 							if(Hazard(C->GetTileIndex(Index)) || Hazard(C->GetFrontTileIndex(Index)) ||
-								C->IsTeleport(Index) || C->IsEvilTeleport(Index))return;
+								C->IsTeleport(Index) || C->IsEvilTeleport(Index) ||
+								C->IsCheckTeleport(Index) || C->IsCheckEvilTeleport(Index))return;
 					}
 					const float Gap=Margin(C,P);
 					Penalty+=std::max(0.f,8.f-Gap)*.8f;
@@ -146,10 +169,25 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 					}
 				}
 				vec2 Next;
-				const float Left=Remaining(C,State.m_Pos,Next);
-				if(Left>1e8f)return;
+				const double Left=Remaining(C,State.m_Pos,Next);
+				if(!std::isfinite(Left))return;
 				if(Trapped(C,State.m_Pos,Next,(Level+1)*Hold))Penalty+=250.f;
-				const float Value=Initial-Left+dot(Next,State.m_Vel)*1.6f-Penalty;
+				// Leave room for a hook to catch before a fast vertical
+				// descent reaches the next bend in a narrow shaft.
+				if(State.m_Vel.y > 10.f && State.m_HookState != HOOK_GRABBED)
+				{
+					const float Fall = State.m_Vel.y;
+					const float Stop = std::min(384.f, Fall * 3.f + Fall * Fall / 5.f);
+					for(float Dy = 16.f; Dy <= Stop; Dy += 16.f)
+					{
+						const int At = C->GetPureMapIndex(State.m_Pos + vec2(0, Dy));
+						if(C->GetTileIndex(At) == TILE_SOLID || C->GetTileIndex(At) == TILE_NOHOOK) break;
+						if(!OrdinaryFreeze(C, At)) continue;
+						Penalty += (Stop - Dy) * .75f;
+						break;
+					}
+				}
+				const float Value=static_cast<float>(Initial-Left)+dot(Next,State.m_Vel)*1.6f-Penalty;
 				Options.push_back({State,Input,Value,Penalty,Parent,Hold});
 			};
 			const bool Held=A.m_HookState==HOOK_GRABBED || A.m_HookState==HOOK_FLYING;
@@ -165,9 +203,26 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 			}
 			if(A.m_HookState==HOOK_IDLE)
 			{
-				for(int i=0;i<12;i++)
+				vec2 Aims[6];
+				int Count = 0;
+				for(const vec2 &Corner : Corners)
 				{
-					const vec2 Aim=i==0 ? Guide : direction(-pi*.5f+(i-1)*pi/6.f);
+					const vec2 Delta = Corner - A.m_Pos;
+					const float Range = length(Delta);
+					if(Range < 42.f || Range > float(A.m_Tuning.m_HookLength) + 40.f) continue;
+					const vec2 Aim = Delta / Range;
+					if(dot(Aim,Guide) < .15f) continue;
+					bool Seen = false;
+					for(int j = 0; j < Count; ++j) Seen |= dot(Aims[j],Aim) > .997f;
+					if(Seen) continue;
+					Aims[Count++] = Aim;
+					Try(Forward,false,true,Aim);
+					if(Count == 6) break;
+				}
+				for(int i=0;i<=12;i++)
+				{
+					const float Offset = Refine ? ((Stalled / 5) % 6) * pi / 36.f : 0.f;
+					const vec2 Aim=i==0 ? Guide : direction(-pi*.5f+(i-1)*pi/6.f+Offset);
 					if(length(Aim)<.5f)continue;
 					Try(Forward,false,true,Aim);
 					Try(Forward==0 ? (Aim.x<0 ? 1:-1) : -Forward,false,true,Aim);
@@ -182,7 +237,10 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 		{
 			bool Similar=false;
 			for(const auto &Kept:Next)
-				if(distance(Kept.m_Core.m_Pos,Node.m_Core.m_Pos)<14.f &&
+				if(distance(Kept.m_Core.m_Pos,Node.m_Core.m_Pos)<(Refine ? 8.f : 14.f) &&
+					Kept.m_Core.m_HookState==Node.m_Core.m_HookState &&
+					(Node.m_Core.m_HookState!=HOOK_FLYING || dot(Kept.m_Core.m_HookDir,Node.m_Core.m_HookDir)>.95f) &&
+					(Node.m_Core.m_HookState!=HOOK_GRABBED || distance(Kept.m_Core.m_HookPos,Node.m_Core.m_HookPos)<45.f) &&
 					distance(Kept.m_Core.m_Vel,Node.m_Core.m_Vel)<4.f &&
 					(Kept.m_Core.m_Jumped&2)==(Node.m_Core.m_Jumped&2)){Similar=true;break;}
 			if(Similar)continue;
@@ -192,10 +250,15 @@ static bool Search(CGameWorld &World,CCharacter *Chr,const CNetObj_PlayerInput &
 		Reached=Level+1;
 		if(Goal || time_get_impl()>Deadline)break;
 	}
-	if(!Goal && (int)Plan.m_Path.size()-Plan.m_Next>Reached*Hold) return Follow();
-	if(!Reached)return false;
+	// A promising jump can strand every branch a few ticks later.
+	// Try shorter holds before committing to that dead end.
+	if(!Goal && !Retry && Reached * Hold < 24 && time_get_impl() < Deadline &&
+		Search(World, Chr, Raw, Initial, true))
+		return true;
+	if(!Goal && !Retry && (int)Plan.m_Path.size()-Plan.m_Next>Reached*Hold) return Follow();
+	if(!Reached || (Retry && !Goal && Reached*Hold < 24))return false;
 	int At=0;
-	const CNode *aChosen[Depth];
+	const CNode *aChosen[MaxDepth];
 	for(int i=Reached;i>0;i--)
 	{
 		aChosen[i-1]=&Layers[i][At];
